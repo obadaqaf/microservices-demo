@@ -5,9 +5,10 @@ resource "aws_cloudwatch_log_group" "eks_control_plane" {
 }
 
 resource "aws_eks_cluster" "this" {
-  name     = var.name
-  role_arn = var.cluster_role_arn
-  version  = var.kubernetes_version
+  name                          = var.name
+  role_arn                      = var.cluster_role_arn
+  version                       = var.kubernetes_version
+  bootstrap_self_managed_addons = false
 
   enabled_cluster_log_types = var.control_plane_log_types
 
@@ -26,6 +27,36 @@ resource "aws_eks_cluster" "this" {
   tags = var.tags
 
   depends_on = [aws_cloudwatch_log_group.eks_control_plane]
+}
+
+# These add-ons must exist before managed nodes are created. The VPC CNI is
+# required for a node to become Ready, and its Pod Identity credentials are
+# served by the Pod Identity Agent running on that node.
+resource "aws_eks_addon" "pod_identity_agent" {
+  cluster_name = aws_eks_cluster.this.name
+  addon_name   = "eks-pod-identity-agent"
+
+  resolve_conflicts_on_create = "OVERWRITE"
+  resolve_conflicts_on_update = "OVERWRITE"
+  preserve                    = false
+  tags                        = var.tags
+}
+
+resource "aws_eks_addon" "vpc_cni" {
+  cluster_name = aws_eks_cluster.this.name
+  addon_name   = "vpc-cni"
+
+  pod_identity_association {
+    role_arn        = var.vpc_cni_role_arn
+    service_account = "aws-node"
+  }
+
+  resolve_conflicts_on_create = "OVERWRITE"
+  resolve_conflicts_on_update = "OVERWRITE"
+  preserve                    = false
+  tags                        = var.tags
+
+  depends_on = [aws_eks_addon.pod_identity_agent]
 }
 
 resource "aws_eks_node_group" "this" {
@@ -54,52 +85,45 @@ resource "aws_eks_node_group" "this" {
   }
 
   tags = var.tags
-}
 
-resource "aws_eks_pod_identity_association" "vpc_cni" {
-  cluster_name    = aws_eks_cluster.this.name
-  namespace       = "kube-system"
-  service_account = "aws-node"
-  role_arn        = var.vpc_cni_role_arn
-}
-
-resource "aws_eks_pod_identity_association" "ebs_csi" {
-  cluster_name    = aws_eks_cluster.this.name
-  namespace       = "kube-system"
-  service_account = "ebs-csi-controller-sa"
-  role_arn        = var.ebs_csi_role_arn
+  depends_on = [
+    aws_eks_addon.pod_identity_agent,
+    aws_eks_addon.vpc_cni
+  ]
 }
 
 resource "aws_eks_addon" "core" {
   for_each = toset([
     "coredns",
-    "eks-pod-identity-agent",
-    "kube-proxy",
-    "vpc-cni"
+    "kube-proxy"
   ])
 
   cluster_name                = aws_eks_cluster.this.name
   addon_name                  = each.value
   resolve_conflicts_on_create = "OVERWRITE"
   resolve_conflicts_on_update = "OVERWRITE"
+  preserve                    = false
   tags                        = var.tags
 
-  depends_on = [
-    aws_eks_node_group.this,
-    aws_eks_pod_identity_association.vpc_cni,
-    aws_eks_pod_identity_association.ebs_csi
-  ]
+  depends_on = [aws_eks_node_group.this]
 }
 
 resource "aws_eks_addon" "ebs_csi" {
-  cluster_name                = aws_eks_cluster.this.name
-  addon_name                  = "aws-ebs-csi-driver"
+  cluster_name = aws_eks_cluster.this.name
+  addon_name   = "aws-ebs-csi-driver"
+
+  pod_identity_association {
+    role_arn        = var.ebs_csi_role_arn
+    service_account = "ebs-csi-controller-sa"
+  }
+
   resolve_conflicts_on_create = "OVERWRITE"
   resolve_conflicts_on_update = "OVERWRITE"
+  preserve                    = false
   tags                        = var.tags
 
   depends_on = [
     aws_eks_addon.core,
-    aws_eks_pod_identity_association.ebs_csi
+    aws_eks_addon.pod_identity_agent
   ]
 }

@@ -18,5 +18,10 @@ public endpoint restricted to trusted CIDRs. Managed worker nodes run only in
 private subnets. Core EKS add-ons and the EBS CSI driver use dedicated IAM roles
 through EKS Pod Identity.
 
+Cluster creation follows an explicit bootstrap sequence: control plane, Pod
+Identity Agent, VPC CNI, and then managed nodes. Remaining add-ons follow the
+healthy node group. Terraform reverses these dependencies during teardown so
+the managed node group is removed before the cluster.
+
 Detailed diagrams and final service-level decisions will be recorded as each
 Terraform module is implemented.

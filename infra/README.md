@@ -24,3 +24,17 @@ configuration under deploy/kubernetes/terraform.
 6. Add AWS-specific application overlays in later commits.
 
 Actual tfvars, backend.hcl, Terraform state, and plan files are local-only.
+
+## Teardown
+
+With a successful apply and complete Terraform state, the environment is
+removed in dependency order with one command:
+
+```powershell
+terraform -chdir=infra/environments/dev destroy -var-file=terraform.tfvars
+```
+
+Terraform deletes workload add-ons, the managed node group, bootstrap add-ons,
+the EKS cluster, IAM roles, and networking in reverse creation order. The
+bootstrap state bucket remains separate and must only be removed after the
+environment has been destroyed.
