@@ -13,7 +13,7 @@ The target uses a multi-AZ VPC, private managed worker nodes, an internet-facing
 Application Load Balancer, EBS-backed storage, and CloudWatch observability.
 
 The current Terraform implementation creates public and private subnets across
-two or three availability zones. EKS control-plane access is private plus a
+two availability zones by default. EKS control-plane access is private plus a
 public endpoint restricted to trusted CIDRs. Managed worker nodes run only in
 private subnets. Core EKS add-ons and the EBS CSI driver use dedicated IAM roles
 through EKS Pod Identity.

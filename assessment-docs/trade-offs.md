@@ -9,10 +9,17 @@ separate, reviewable commits.
 
 ## NAT gateway availability and cost
 
-The default creates one NAT gateway per availability zone so private-node
-egress does not depend on another zone. For a short-lived assessment environment,
-`enable_nat_gateway_per_az = false` uses one shared NAT gateway and lowers cost,
-at the expense of cross-zone dependency and reduced resilience.
+The assessment environment uses two availability zones and creates one NAT
+gateway per zone so private-node egress does not depend on another zone. For an
+ad hoc test, `enable_nat_gateway_per_az = false` uses one shared NAT gateway and
+lowers cost, at the expense of cross-zone dependency and reduced resilience.
+
+## Worker sizing
+
+The demo uses two burstable `t3a.medium` workers, with `t3.medium` as an
+equivalent-capacity fallback. The node group starts at two nodes and can grow to
+four. This retains multi-AZ worker redundancy and scaling headroom without the
+cost of the general-purpose large instances used in the initial scaffold.
 
 ## Stateful demo components
 

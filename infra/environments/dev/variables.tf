@@ -30,7 +30,7 @@ variable "vpc_cidr" {
 variable "availability_zone_count" {
   description = "Number of availability zones used by the VPC."
   type        = number
-  default     = 3
+  default     = 2
 
   validation {
     condition     = var.availability_zone_count >= 2 && var.availability_zone_count <= 3
@@ -54,7 +54,7 @@ variable "kubernetes_version" {
 variable "node_instance_types" {
   description = "EC2 instance types available to the managed node group."
   type        = list(string)
-  default     = ["m6i.large", "m6a.large", "m5.large"]
+  default     = ["t3a.medium", "t3.medium"]
 }
 
 variable "node_capacity_type" {
@@ -71,7 +71,7 @@ variable "node_capacity_type" {
 variable "node_disk_size_gib" {
   description = "Root volume size for each EKS managed node."
   type        = number
-  default     = 50
+  default     = 20
 
   validation {
     condition     = var.node_disk_size_gib >= 20
@@ -88,8 +88,8 @@ variable "node_scaling" {
   })
   default = {
     min_size     = 2
-    desired_size = 3
-    max_size     = 6
+    desired_size = 2
+    max_size     = 4
   }
 
   validation {

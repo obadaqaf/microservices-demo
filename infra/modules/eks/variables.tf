@@ -59,7 +59,7 @@ variable "node_capacity_type" {
 variable "node_disk_size_gib" {
   description = "Root volume size for each managed node."
   type        = number
-  default     = 50
+  default     = 20
 
   validation {
     condition     = var.node_disk_size_gib >= 20
