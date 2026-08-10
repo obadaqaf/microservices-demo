@@ -7,3 +7,33 @@ output "availability_zones" {
   description = "Availability zones selected for the environment."
   value       = local.availability_zones
 }
+
+output "vpc_id" {
+  description = "ID of the VPC created for EKS."
+  value       = module.network.vpc_id
+}
+
+output "public_subnet_ids" {
+  description = "IDs of the public subnets."
+  value       = module.network.public_subnet_ids
+}
+
+output "private_subnet_ids" {
+  description = "IDs of the private subnets used by EKS."
+  value       = module.network.private_subnet_ids
+}
+
+output "cluster_name" {
+  description = "Name of the EKS cluster."
+  value       = module.eks.cluster_name
+}
+
+output "cluster_endpoint" {
+  description = "Kubernetes API endpoint."
+  value       = module.eks.cluster_endpoint
+}
+
+output "configure_kubectl_command" {
+  description = "Command that configures kubectl for the EKS cluster."
+  value       = "aws eks update-kubeconfig --region ${var.aws_region} --name ${module.eks.cluster_name}"
+}

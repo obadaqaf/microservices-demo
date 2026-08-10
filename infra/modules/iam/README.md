@@ -1,4 +1,4 @@
 # IAM module
 
-Contains least-privilege roles for EKS add-ons, workload identities, and CI/CD
-federation. Static AWS credentials are not used.
+Creates the EKS control-plane and managed-node roles, plus separate EKS Pod
+Identity roles for the VPC CNI and EBS CSI add-ons.

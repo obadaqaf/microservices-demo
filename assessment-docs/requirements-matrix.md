@@ -2,10 +2,10 @@
 
 | Assessment requirement | Planned implementation | Status |
 | --- | --- | --- |
-| Infrastructure as Code | Terraform bootstrap, environment, and reusable modules | In progress |
-| Compute and networking | Multi-AZ VPC and EKS managed node group | Planned |
+| Infrastructure as Code | Terraform bootstrap, environment, and reusable modules | Implemented; environment not provisioned |
+| Compute and networking | Multi-AZ VPC and EKS managed node group | Implemented; environment not provisioned |
 | Load balancing | AWS Load Balancer Controller and ALB Ingress | Planned |
-| Storage | Amazon EBS CSI driver and persistent volumes | Planned |
+| Storage | Amazon EBS CSI driver and persistent volumes | Driver implemented; application volumes planned |
 | High availability | Multi-AZ nodes, multiple replicas, topology spread, and PDBs | Planned |
 | Scalability | HPA plus node autoscaling | Planned |
 | Automated deployment | GitHub Actions and repeatable application deployment | Planned |

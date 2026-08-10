@@ -17,8 +17,10 @@ configuration under deploy/kubernetes/terraform.
 
 1. Apply bootstrap once using local Terraform state.
 2. Copy backend.hcl.example to backend.hcl and set the bucket name.
-3. Initialize and apply environments/dev.
-4. Deploy the unchanged, locally tested complete-demo.yaml.
-5. Add AWS-specific application overlays in later commits.
+3. Copy terraform.tfvars.example to terraform.tfvars, replace the example EKS
+   endpoint CIDR with a trusted public IP /32, and review the NAT gateway option.
+4. Initialize, plan, review, and apply environments/dev.
+5. Deploy the unchanged, locally tested complete-demo.yaml.
+6. Add AWS-specific application overlays in later commits.
 
 Actual tfvars, backend.hcl, Terraform state, and plan files are local-only.

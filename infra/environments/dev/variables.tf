@@ -1,7 +1,7 @@
 variable "aws_region" {
   description = "AWS Region in which to deploy the assessment environment."
   type        = string
-  default     = "eu-central-1"
+  default     = "eu-west-1"
 }
 
 variable "project_name" {
@@ -38,6 +38,12 @@ variable "availability_zone_count" {
   }
 }
 
+variable "enable_nat_gateway_per_az" {
+  description = "Create one NAT gateway per AZ. Disable to use one lower-cost shared NAT gateway."
+  type        = bool
+  default     = true
+}
+
 variable "kubernetes_version" {
   description = "Optional EKS Kubernetes version. Null lets AWS select its default."
   type        = string
@@ -49,6 +55,28 @@ variable "node_instance_types" {
   description = "EC2 instance types available to the managed node group."
   type        = list(string)
   default     = ["m6i.large", "m6a.large", "m5.large"]
+}
+
+variable "node_capacity_type" {
+  description = "Capacity type for the EKS managed node group."
+  type        = string
+  default     = "ON_DEMAND"
+
+  validation {
+    condition     = contains(["ON_DEMAND", "SPOT"], var.node_capacity_type)
+    error_message = "node_capacity_type must be ON_DEMAND or SPOT."
+  }
+}
+
+variable "node_disk_size_gib" {
+  description = "Root volume size for each EKS managed node."
+  type        = number
+  default     = 50
+
+  validation {
+    condition     = var.node_disk_size_gib >= 20
+    error_message = "node_disk_size_gib must be at least 20 GiB."
+  }
 }
 
 variable "node_scaling" {
@@ -63,6 +91,35 @@ variable "node_scaling" {
     desired_size = 3
     max_size     = 6
   }
+
+  validation {
+    condition = (
+      var.node_scaling.min_size >= 1 &&
+      var.node_scaling.min_size <= var.node_scaling.desired_size &&
+      var.node_scaling.desired_size <= var.node_scaling.max_size
+    )
+    error_message = "node_scaling must satisfy 1 <= min_size <= desired_size <= max_size."
+  }
+}
+
+variable "cluster_endpoint_public_access_cidrs" {
+  description = "Trusted CIDRs allowed to reach the public EKS API endpoint."
+  type        = list(string)
+
+  validation {
+    condition = (
+      length(var.cluster_endpoint_public_access_cidrs) > 0 &&
+      alltrue([for cidr in var.cluster_endpoint_public_access_cidrs : can(cidrhost(cidr, 0))]) &&
+      !contains(var.cluster_endpoint_public_access_cidrs, "0.0.0.0/0")
+    )
+    error_message = "Provide valid trusted CIDRs; 0.0.0.0/0 is intentionally not allowed."
+  }
+}
+
+variable "control_plane_log_retention_days" {
+  description = "Retention period for EKS control plane logs in CloudWatch."
+  type        = number
+  default     = 14
 }
 
 variable "additional_tags" {
