@@ -1,0 +1,5 @@
+bucket       = "replace-with-bootstrap-output"
+key          = "sock-shop/dev/terraform.tfstate"
+region       = "eu-central-1"
+encrypt      = true
+use_lockfile = true

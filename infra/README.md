@@ -1,0 +1,24 @@
+# AWS infrastructure
+
+This directory contains the new Terraform implementation for the Sock Shop
+assessment. It intentionally does not reuse the legacy EC2 and kubeadm
+configuration under deploy/kubernetes/terraform.
+
+## Layout
+
+- bootstrap creates the private, versioned S3 bucket used for remote state.
+- environments/dev composes the reusable modules for the assessment environment.
+- modules/network owns VPC, subnet, routing, and NAT resources.
+- modules/eks owns EKS, managed nodes, and core add-ons.
+- modules/iam owns workload and automation IAM roles.
+- modules/observability owns CloudWatch logs, dashboards, and alarms.
+
+## Deployment order
+
+1. Apply bootstrap once using local Terraform state.
+2. Copy backend.hcl.example to backend.hcl and set the bucket name.
+3. Initialize and apply environments/dev.
+4. Deploy the unchanged, locally tested complete-demo.yaml.
+5. Add AWS-specific application overlays in later commits.
+
+Actual tfvars, backend.hcl, Terraform state, and plan files are local-only.

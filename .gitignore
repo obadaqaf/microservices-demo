@@ -128,6 +128,19 @@ docker-swarm.box
 join.sh
 output-virtualbox-iso
 
+# Terraform working files and local state
+**/.terraform/*
+backend.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
 # Ignore grafanalib output
 /graphs/__pycache__/
 /graphs/*.json

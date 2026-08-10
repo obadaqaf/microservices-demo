@@ -1,0 +1,18 @@
+aws_region              = "eu-central-1"
+project_name            = "sock-shop"
+environment             = "dev"
+vpc_cidr                = "10.20.0.0/16"
+availability_zone_count = 3
+
+node_instance_types = ["m6i.large", "m6a.large", "m5.large"]
+
+node_scaling = {
+  min_size     = 2
+  desired_size = 3
+  max_size     = 6
+}
+
+additional_tags = {
+  Owner      = "replace-me"
+  Assessment = "Avertra-DevOps"
+}
