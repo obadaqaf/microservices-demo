@@ -31,6 +31,12 @@ redirects HTTP to HTTPS, and discovers the matching ACM certificate from the
 Ingress hostname. ExternalDNS, also using Pod Identity, owns the Route 53 alias
 to the ALB. Its IAM permissions are limited to the selected hosted zone.
 
+Terraform uses the Helm provider to own both cluster-wide controller releases.
+The Sock Shop release remains outside Terraform so the application can be
+installed, upgraded, and removed independently. Before an infrastructure
+destroy, the application must be uninstalled while the controllers are still
+available to clean up the ALB and application DNS aliases.
+
 Terraform owns the ACM certificate and DNS validation record, so certificate
 renewal is independent of the application release. The application hostname is
 `socks.obadaqaf.com`.

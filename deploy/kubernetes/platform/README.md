@@ -1,40 +1,35 @@
 # EKS platform controllers
 
 The platform layer installs AWS Load Balancer Controller and ExternalDNS as
-separate Helm releases in `kube-system`. Terraform owns their Pod Identity IAM
-roles and associations. The application chart owns the ALB Ingress.
+separate Helm releases in `kube-system`. Terraform owns the releases, Pod
+Identity IAM roles, and associations. The independently deployed application
+chart owns the ALB Ingress.
 
 Pinned versions:
 
 - AWS Load Balancer Controller chart `3.5.0` / app `v3.5.0`
 - ExternalDNS chart `1.21.1` / app `0.21.0`
 
-## Install or upgrade
+## Install or upgrade the platform
 
-Run after applying the Terraform changes:
+Terraform installs or upgrades both controller releases as part of the normal
+environment apply:
 
 ```powershell
-$vpcId = terraform -chdir=infra/environments/dev output -raw vpc_id
+terraform -chdir=infra/environments/dev plan `
+  -var-file=terraform.tfvars `
+  -out=environment.tfplan
 
-helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-controller `
-  --version 3.5.0 `
-  --namespace kube-system `
-  --values deploy/kubernetes/platform/aws-load-balancer-controller-values.yaml `
-  --set-string vpcId=$vpcId `
-  --atomic `
-  --wait `
-  --timeout 10m
+terraform -chdir=infra/environments/dev apply environment.tfplan
+```
 
-helm upgrade --install external-dns external-dns/external-dns `
-  --version 1.21.1 `
-  --namespace kube-system `
-  --values deploy/kubernetes/platform/external-dns-values.yaml `
-  --atomic `
-  --wait `
-  --timeout 10m
+The application remains a separate Helm lifecycle. Deploy it only after the
+Terraform apply has completed:
 
+```powershell
 helm upgrade --install sock-shop deploy/kubernetes/helm-chart `
   --namespace sock-shop `
+  --create-namespace `
   --values deploy/kubernetes/helm-chart/values-aws.yaml `
   --atomic `
   --wait `
@@ -62,9 +57,8 @@ can remove the ALB, target groups, security groups, and Route 53 records:
 ```powershell
 helm uninstall sock-shop --namespace sock-shop --wait
 kubectl wait --for=delete ingress/sock-shop-socks-ingress --namespace sock-shop --timeout=10m
-
-helm uninstall external-dns --namespace kube-system --wait
-helm uninstall aws-load-balancer-controller --namespace kube-system --wait
 ```
 
-After AWS load-balancing resources are gone, destroy the Terraform environment.
+After AWS load-balancing resources are gone, run `terraform destroy`. Terraform
+removes the controller Helm releases before it removes their EKS cluster. Do not
+uninstall the two platform releases manually because Terraform owns them.

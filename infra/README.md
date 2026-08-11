@@ -21,18 +21,19 @@ configuration under deploy/kubernetes/terraform.
 3. Copy terraform.tfvars.example to terraform.tfvars. Set the trusted EKS
    endpoint CIDR, application hostname, existing public Route 53 zone ID, and
    review the NAT gateway option.
-4. Initialize, plan, review, and apply environments/dev.
-5. Install the platform controllers described in
-   deploy/kubernetes/platform/README.md.
-6. Deploy the Helm chart with values-aws.yaml to create the HTTPS ALB Ingress.
+4. Initialize, plan, review, and apply environments/dev. Terraform also installs
+   the AWS Load Balancer Controller and ExternalDNS platform releases.
+5. Separately deploy the application Helm chart with values-aws.yaml to create
+   the HTTPS ALB Ingress.
 
 Actual tfvars, backend.hcl, Terraform state, and plan files are local-only.
 
 ## Teardown
 
-First uninstall the application and platform Helm releases as described in
-deploy/kubernetes/platform/README.md. This lets the controllers delete their
-ALB, target groups, security groups, and DNS aliases before EKS is removed.
+First uninstall only the independently managed application release as described
+in deploy/kubernetes/platform/README.md. This lets the Terraform-managed
+controllers delete its ALB, target groups, security groups, and DNS aliases
+before EKS is removed.
 
 With those Kubernetes-managed AWS resources gone, the Terraform environment is
 removed in dependency order with one command:
@@ -41,7 +42,7 @@ removed in dependency order with one command:
 terraform -chdir=infra/environments/dev destroy -var-file=terraform.tfvars
 ```
 
-Terraform deletes workload add-ons, the managed node group, bootstrap add-ons,
-the EKS cluster, IAM roles, and networking in reverse creation order. The
-bootstrap state bucket remains separate and must only be removed after the
-environment has been destroyed.
+Terraform deletes the platform Helm releases, workload add-ons, managed node
+group, bootstrap add-ons, EKS cluster, IAM roles, and networking in reverse
+creation order. The bootstrap state bucket remains separate and must only be
+removed after the environment has been destroyed.

@@ -1,0 +1,40 @@
+resource "helm_release" "aws_load_balancer_controller" {
+  name       = "aws-load-balancer-controller"
+  namespace  = "kube-system"
+  repository = "https://aws.github.io/eks-charts"
+  chart      = "aws-load-balancer-controller"
+  version    = "3.5.0"
+
+  values = [
+    file("${path.root}/../../../deploy/kubernetes/platform/aws-load-balancer-controller-values.yaml"),
+    yamlencode({
+      vpcId = module.network.vpc_id
+    })
+  ]
+
+  atomic          = true
+  cleanup_on_fail = true
+  wait            = true
+  timeout         = 600
+
+  depends_on = [module.eks]
+}
+
+resource "helm_release" "external_dns" {
+  name       = "external-dns"
+  namespace  = "kube-system"
+  repository = "https://kubernetes-sigs.github.io/external-dns/"
+  chart      = "external-dns"
+  version    = "1.21.1"
+
+  values = [
+    file("${path.root}/../../../deploy/kubernetes/platform/external-dns-values.yaml")
+  ]
+
+  atomic          = true
+  cleanup_on_fail = true
+  wait            = true
+  timeout         = 600
+
+  depends_on = [module.eks]
+}

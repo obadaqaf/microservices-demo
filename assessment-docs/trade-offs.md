@@ -15,9 +15,11 @@ future services to share an ALB through additional routing rules. A Service of
 type LoadBalancer would provision a separate L4 load balancer and would not
 provide host/path routing.
 
-The controller and ExternalDNS are Helm-managed because they are Kubernetes
-platform components. Their AWS permissions, Pod Identity associations, ACM
-certificate, and certificate-validation DNS records remain Terraform-managed.
+The controller and ExternalDNS remain Helm releases because they are Kubernetes
+platform components, but Terraform owns those releases alongside their AWS
+permissions and Pod Identity associations. ACM and certificate-validation DNS
+records are also Terraform-managed. The application stays in an independent
+Helm release so application upgrades do not modify infrastructure state.
 
 ## NAT gateway availability and cost
 
