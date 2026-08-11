@@ -1,0 +1,16 @@
+provider:
+  name: aws
+
+sources:
+  - ingress
+
+policy: sync
+registry: txt
+txtOwnerId: sock-shop-dev
+
+domainFilters:
+  - obadaqaf.com
+
+serviceAccount:
+  create: true
+  name: external-dns

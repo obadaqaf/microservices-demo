@@ -25,3 +25,17 @@ output "ebs_csi_role_arn" {
 
   depends_on = [aws_iam_role_policy_attachment.ebs_csi]
 }
+
+output "aws_load_balancer_controller_role_arn" {
+  description = "Pod Identity role ARN for AWS Load Balancer Controller."
+  value       = aws_iam_role.aws_load_balancer_controller.arn
+
+  depends_on = [aws_iam_role_policy_attachment.aws_load_balancer_controller]
+}
+
+output "external_dns_role_arn" {
+  description = "Pod Identity role ARN for ExternalDNS."
+  value       = aws_iam_role.external_dns.arn
+
+  depends_on = [aws_iam_role_policy_attachment.external_dns]
+}

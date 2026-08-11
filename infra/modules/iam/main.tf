@@ -85,3 +85,62 @@ resource "aws_iam_role_policy_attachment" "ebs_csi" {
   role       = aws_iam_role.ebs_csi.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
 }
+
+resource "aws_iam_role" "aws_load_balancer_controller" {
+  name               = "${var.name}-aws-lbc-role"
+  assume_role_policy = data.aws_iam_policy_document.eks_pod_identity_assume_role.json
+  tags               = var.tags
+}
+
+resource "aws_iam_policy" "aws_load_balancer_controller" {
+  name        = "${var.name}-aws-lbc-policy"
+  description = "Permissions for AWS Load Balancer Controller v3.5.0."
+  policy      = file("${path.module}/policies/aws-load-balancer-controller-v3.5.0.json")
+  tags        = var.tags
+}
+
+resource "aws_iam_role_policy_attachment" "aws_load_balancer_controller" {
+  role       = aws_iam_role.aws_load_balancer_controller.name
+  policy_arn = aws_iam_policy.aws_load_balancer_controller.arn
+}
+
+resource "aws_iam_role" "external_dns" {
+  name               = "${var.name}-external-dns-role"
+  assume_role_policy = data.aws_iam_policy_document.eks_pod_identity_assume_role.json
+  tags               = var.tags
+}
+
+data "aws_iam_policy_document" "external_dns" {
+  statement {
+    sid     = "ChangeRecordsInAssessmentZone"
+    effect  = "Allow"
+    actions = ["route53:ChangeResourceRecordSets"]
+    resources = [
+      "arn:aws:route53:::hostedzone/${var.route53_zone_id}"
+    ]
+  }
+
+  statement {
+    sid    = "ReadRoute53ZonesAndRecords"
+    effect = "Allow"
+    actions = [
+      "route53:ListHostedZones",
+      "route53:ListHostedZonesByName",
+      "route53:ListResourceRecordSets",
+      "route53:ListTagsForResource"
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_policy" "external_dns" {
+  name        = "${var.name}-external-dns-policy"
+  description = "Zone-scoped permissions for ExternalDNS."
+  policy      = data.aws_iam_policy_document.external_dns.json
+  tags        = var.tags
+}
+
+resource "aws_iam_role_policy_attachment" "external_dns" {
+  role       = aws_iam_role.external_dns.name
+  policy_arn = aws_iam_policy.external_dns.arn
+}

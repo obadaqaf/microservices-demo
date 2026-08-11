@@ -37,3 +37,13 @@ output "configure_kubectl_command" {
   description = "Command that configures kubectl for the EKS cluster."
   value       = "aws eks update-kubeconfig --region ${var.aws_region} --name ${module.eks.cluster_name}"
 }
+
+output "application_domain_name" {
+  description = "HTTPS hostname for Sock Shop."
+  value       = module.dns.domain_name
+}
+
+output "acm_certificate_arn" {
+  description = "ARN of the validated ACM certificate used by the ALB."
+  value       = module.dns.certificate_arn
+}

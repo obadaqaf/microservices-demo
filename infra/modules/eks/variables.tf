@@ -35,6 +35,16 @@ variable "ebs_csi_role_arn" {
   type        = string
 }
 
+variable "aws_load_balancer_controller_role_arn" {
+  description = "IAM role ARN used by AWS Load Balancer Controller through EKS Pod Identity."
+  type        = string
+}
+
+variable "external_dns_role_arn" {
+  description = "IAM role ARN used by ExternalDNS through EKS Pod Identity."
+  type        = string
+}
+
 variable "private_subnet_ids" {
   description = "Private subnet IDs used by EKS and its managed nodes."
   type        = list(string)

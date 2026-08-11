@@ -1,9 +1,9 @@
 # Sock Shop Helm chart
 
 This chart packages the locally tested `complete-demo.yaml` application for a
-repeatable Helm deployment. The initial release intentionally keeps the tested
-single-replica, ephemeral-database behavior. AWS-specific persistence,
-availability, autoscaling, and ALB Ingress changes are added later.
+repeatable Helm deployment. The baseline keeps the tested single-replica,
+ephemeral-database behavior. `values-aws.yaml` adds the internet-facing ALB
+Ingress while keeping the front-end Service private as ClusterIP.
 
 ## Prerequisites
 
@@ -49,6 +49,25 @@ kubectl port-forward --namespace sock-shop service/front-end 8080:80
 ```
 
 Browse to `http://localhost:8080`.
+
+## AWS HTTPS endpoint
+
+After Terraform and the platform controllers have been deployed, apply the AWS
+overlay:
+
+```powershell
+helm upgrade --install sock-shop deploy/kubernetes/helm-chart `
+  --namespace sock-shop `
+  --create-namespace `
+  --values deploy/kubernetes/helm-chart/values-aws.yaml `
+  --atomic `
+  --wait `
+  --timeout 15m
+```
+
+This creates `https://sock-shop.obadaqaf.com`. See
+deploy/kubernetes/platform/README.md for the controller prerequisites and safe
+teardown order.
 
 ## Remove the application
 

@@ -122,6 +122,16 @@ variable "control_plane_log_retention_days" {
   default     = 14
 }
 
+variable "application_domain_name" {
+  description = "Public hostname used by the Sock Shop HTTPS Ingress."
+  type        = string
+}
+
+variable "route53_zone_id" {
+  description = "ID of the public Route 53 hosted zone containing the application hostname."
+  type        = string
+}
+
 variable "additional_tags" {
   description = "Additional tags applied to environment resources."
   type        = map(string)

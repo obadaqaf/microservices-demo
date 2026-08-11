@@ -7,6 +7,18 @@ simultaneous variables while the infrastructure is established. AWS-specific
 Ingress, persistence, availability, and autoscaling changes will follow as
 separate, reviewable commits.
 
+## ALB Ingress instead of a LoadBalancer Service
+
+The front end stays a ClusterIP service behind an ALB Ingress. This matches the
+HTTP application, centralizes TLS termination and redirect behavior, and allows
+future services to share an ALB through additional routing rules. A Service of
+type LoadBalancer would provision a separate L4 load balancer and would not
+provide host/path routing.
+
+The controller and ExternalDNS are Helm-managed because they are Kubernetes
+platform components. Their AWS permissions, Pod Identity associations, ACM
+certificate, and certificate-validation DNS records remain Terraform-managed.
+
 ## NAT gateway availability and cost
 
 The assessment environment uses two availability zones and creates one NAT

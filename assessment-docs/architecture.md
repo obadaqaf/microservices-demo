@@ -2,9 +2,9 @@
 
 ## Current baseline
 
-The locally tested deploy/kubernetes/complete-demo.yaml remains the initial
-application deployment artifact. AWS-specific changes will be introduced
-incrementally after the EKS cluster can run that baseline.
+The locally tested deploy/kubernetes/complete-demo.yaml remains the application
+baseline. It has been packaged without changing its core workloads as a Helm
+chart, with AWS-specific behavior supplied through a separate values overlay.
 
 ## Target platform
 
@@ -24,9 +24,19 @@ healthy node group. Terraform reverses these dependencies during teardown so
 the managed node group is removed before the cluster.
 
 Sock Shop is deployed as a single Helm release in the `sock-shop` namespace.
-The first release mirrors the locally tested manifest and uses a ClusterIP front
-end accessed by port-forwarding. Public ALB Ingress, persistence, replica
-distribution, and autoscaling are layered onto the chart in later steps.
+The front end remains a ClusterIP service and an ALB Ingress routes directly to
+pod IPs. The AWS Load Balancer Controller runs with two replicas and EKS Pod
+Identity. It creates an internet-facing ALB across the two public subnets,
+redirects HTTP to HTTPS, and discovers the matching ACM certificate from the
+Ingress hostname. ExternalDNS, also using Pod Identity, owns the Route 53 alias
+to the ALB. Its IAM permissions are limited to the selected hosted zone.
+
+Terraform owns the ACM certificate and DNS validation record, so certificate
+renewal is independent of the application release. The application hostname is
+`sock-shop.obadaqaf.com`.
+
+Persistence, replica distribution, and autoscaling remain later assessment
+steps.
 
 Detailed diagrams and final service-level decisions will be recorded as each
 Terraform module is implemented.

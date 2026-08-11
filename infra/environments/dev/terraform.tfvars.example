@@ -20,6 +20,9 @@ node_scaling = {
 
 control_plane_log_retention_days = 14
 
+application_domain_name = "sock-shop.example.com"
+route53_zone_id          = "Z1234567890ABC"
+
 additional_tags = {
   Owner      = "replace-me"
   Assessment = "Avertra-DevOps"

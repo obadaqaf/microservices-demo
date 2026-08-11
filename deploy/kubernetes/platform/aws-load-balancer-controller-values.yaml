@@ -1,0 +1,13 @@
+clusterName: sock-shop-dev
+region: eu-west-1
+
+replicaCount: 2
+
+serviceAccount:
+  create: true
+  name: aws-load-balancer-controller
+
+defaultTags:
+  Environment: dev
+  ManagedBy: aws-load-balancer-controller
+  Project: sock-shop
