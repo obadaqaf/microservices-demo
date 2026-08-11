@@ -14,7 +14,7 @@ node_disk_size_gib  = 20
 
 node_scaling = {
   min_size     = 2
-  desired_size = 2
+  desired_size = 3
   max_size     = 4
 }
 

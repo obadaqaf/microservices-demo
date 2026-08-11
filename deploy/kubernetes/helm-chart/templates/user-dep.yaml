@@ -6,7 +6,7 @@ metadata:
   labels:
     name: user
 spec:
-  replicas: 1
+{{ include "sock-shop.replicas" (dict "root" . "replicas" .Values.user.replicas) | nindent 2 }}
   selector:
     matchLabels:
       name: user
@@ -19,6 +19,7 @@ spec:
         sidecar.istio.io/rewriteAppHTTPProbers: "true"
       {{- end }}
     spec:
+{{ include "sock-shop.topologySpreadConstraints" (dict "root" . "name" "user") | nindent 6 }}
       containers:
       - name: user
         image: {{if .Values.global.registry}}{{ .Values.global.registry }}/{{end}}{{ .Values.user.image.repo }}:{{ .Values.user.image.tag }}

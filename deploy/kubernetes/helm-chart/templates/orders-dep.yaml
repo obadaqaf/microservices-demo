@@ -6,7 +6,7 @@ metadata:
   labels:
     name: orders
 spec:
-  replicas: 1
+{{ include "sock-shop.replicas" (dict "root" . "replicas" .Values.orders.replicas) | nindent 2 }}
   selector:
     matchLabels:
       name: orders
@@ -19,6 +19,7 @@ spec:
         sidecar.istio.io/rewriteAppHTTPProbers: "true"
       {{- end }}
     spec:
+{{ include "sock-shop.topologySpreadConstraints" (dict "root" . "name" "orders") | nindent 6 }}
       containers:
       - name: orders
         image: {{if .Values.global.registry}}{{ .Values.global.registry }}/{{end}}{{ .Values.orders.image.repo }}:{{ .Values.orders.image.tag }}
@@ -68,4 +69,3 @@ spec:
         - name: tmp-volume
           emptyDir:
             medium: Memory
-

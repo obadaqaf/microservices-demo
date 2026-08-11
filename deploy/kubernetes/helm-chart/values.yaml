@@ -18,6 +18,29 @@ ingress:
     host: ''
     tlsSecretName: ''
 
+highAvailability:
+    enabled: false
+    replicas: 2
+    podDisruptionBudget:
+        enabled: true
+        minAvailable: 1
+    topologySpread:
+        enabled: true
+        maxSkew: 1
+        whenUnsatisfiable: ScheduleAnyway
+        topologyKeys:
+            - topology.kubernetes.io/zone
+            - kubernetes.io/hostname
+    autoscaling:
+        enabled: true
+        minReplicas: 2
+        maxReplicas: 4
+        targetCPUUtilizationPercentage: 70
+        memoryEnabled: false
+        targetMemoryUtilizationPercentage: 80
+        scaleDownStabilizationWindowSeconds: 300
+        scaleUpStabilizationWindowSeconds: 0
+
 cartsdb:
     image:
         repo: mongo
@@ -29,6 +52,7 @@ cartsdb:
         size: 512Mi
 
 carts:
+    replicas: 1
     image:
         repo: weaveworksdemos/carts
         tag: 0.4.8
@@ -49,6 +73,7 @@ cataloguedb:
         {}
 
 catalogue:
+    replicas: 1
     image:
         repo: weaveworksdemos/catalogue
         tag: 0.3.5
@@ -103,6 +128,7 @@ ordersdb:
         size: 512Mi
 
 orders:
+    replicas: 1
     image:
         repo: weaveworksdemos/orders
         tag: 0.4.7
@@ -116,6 +142,7 @@ orders:
             memory: 300Mi
 
 payment:
+    replicas: 1
     image:
         repo: weaveworksdemos/payment
         tag: 0.4.3
@@ -130,6 +157,7 @@ payment:
             memory: 100Mi
 
 queuemaster:
+    replicas: 1
     image:
         repo: weaveworksdemos/queue-master
         tag: 0.3.1
@@ -163,6 +191,7 @@ sessiondb:
         size: 512Mi
 
 shipping:
+    replicas: 1
     image:
         repo: weaveworksdemos/shipping
         tag: 0.4.8
@@ -183,6 +212,7 @@ userdb:
         {}
 
 user:
+    replicas: 1
     image:
         repo: weaveworksdemos/user
         tag: 0.4.7

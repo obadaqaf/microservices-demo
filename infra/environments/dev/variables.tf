@@ -88,7 +88,7 @@ variable "node_scaling" {
   })
   default = {
     min_size     = 2
-    desired_size = 2
+    desired_size = 3
     max_size     = 4
   }
 

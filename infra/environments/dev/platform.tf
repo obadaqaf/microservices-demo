@@ -38,3 +38,22 @@ resource "helm_release" "external_dns" {
 
   depends_on = [module.eks]
 }
+
+resource "helm_release" "metrics_server" {
+  name       = "metrics-server"
+  namespace  = "kube-system"
+  repository = "https://kubernetes-sigs.github.io/metrics-server/"
+  chart      = "metrics-server"
+  version    = "3.13.1"
+
+  values = [
+    file("${path.root}/../../../deploy/kubernetes/platform/metrics-server-values.yaml")
+  ]
+
+  atomic          = true
+  cleanup_on_fail = true
+  wait            = true
+  timeout         = 600
+
+  depends_on = [module.eks]
+}

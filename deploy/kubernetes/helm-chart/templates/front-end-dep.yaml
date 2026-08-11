@@ -4,7 +4,7 @@ kind: Deployment
 metadata:
   name: front-end
 spec:
-  replicas: {{ .Values.frontend.replicas }}
+{{ include "sock-shop.replicas" (dict "root" . "replicas" .Values.frontend.replicas) | nindent 2 }}
   selector:
     matchLabels:
       name: front-end
@@ -17,6 +17,7 @@ spec:
         sidecar.istio.io/rewriteAppHTTPProbers: "true"
       {{- end }}
     spec:
+{{ include "sock-shop.topologySpreadConstraints" (dict "root" . "name" "front-end") | nindent 6 }}
       containers:
       - name: front-end
         image: {{if .Values.global.registry}}{{ .Values.global.registry }}/{{end}}{{ .Values.frontend.image.repo }}:{{ .Values.frontend.image.tag }}

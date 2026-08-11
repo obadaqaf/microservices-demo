@@ -1,0 +1,15 @@
+{{- if and .Values.highAvailability.enabled .Values.highAvailability.podDisruptionBudget.enabled }}
+{{- $root := . }}
+{{- range $workload := list "front-end" "carts" "catalogue" "orders" "payment" "queue-master" "shipping" "user" }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $workload }}
+spec:
+  minAvailable: {{ $root.Values.highAvailability.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      name: {{ $workload }}
+{{- end }}
+{{- end }}

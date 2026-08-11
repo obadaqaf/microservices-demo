@@ -30,10 +30,12 @@ lowers cost, at the expense of cross-zone dependency and reduced resilience.
 
 ## Worker sizing
 
-The demo uses two burstable `t3a.medium` workers, with `t3.medium` as an
-equivalent-capacity fallback. The node group starts at two nodes and can grow to
-four. This retains multi-AZ worker redundancy and scaling headroom without the
-cost of the general-purpose large instances used in the initial scaffold.
+The demo uses three burstable `t3a.medium` workers, with `t3.medium` as an
+equivalent-capacity fallback. Two workers provide only 34 pod slots, while the
+HA application and platform controllers require 39 at steady state. Three
+medium workers are less expensive than two large workers, retain multi-AZ
+redundancy, and leave rollout headroom. The node group minimum remains two and
+its maximum remains four for the later node-autoscaling task.
 
 ## Stateful demo components
 
@@ -42,3 +44,17 @@ application compatibility. This demonstrates repeatable deployment, but the
 original single-replica data services are not production-grade high availability.
 The final documentation will recommend managed AWS data services after
 compatibility and migration testing.
+
+## Pod availability and scaling
+
+Only stateless application services receive multiple replicas, PDBs, topology
+spreading, and HPAs. The topology constraints use `ScheduleAnyway`, preferring
+zone and node diversity without making recovery impossible when the small demo
+cluster has constrained capacity. PDBs protect voluntary disruptions but do not
+guarantee availability during involuntary node or zone failures.
+
+HPA scales from two to four replicas using CPU data from Metrics Server. Memory
+scaling remains opt-in because several legacy services exceed an 80% memory
+utilization target while idle and would scale unnecessarily. HPA does not add
+EC2 capacity; pods can remain Pending if the worker nodes are full until the
+separate node-autoscaling task is implemented.

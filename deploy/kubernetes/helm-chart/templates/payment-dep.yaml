@@ -6,7 +6,7 @@ metadata:
   labels:
     name: payment
 spec:
-  replicas: 1
+{{ include "sock-shop.replicas" (dict "root" . "replicas" .Values.payment.replicas) | nindent 2 }}
   selector:
     matchLabels:
       name: payment
@@ -19,6 +19,7 @@ spec:
         sidecar.istio.io/rewriteAppHTTPProbers: "true"
       {{- end }}
     spec:
+{{ include "sock-shop.topologySpreadConstraints" (dict "root" . "name" "payment") | nindent 6 }}
       containers:
       - name: payment
         image: {{if .Values.global.registry}}{{ .Values.global.registry }}/{{end}}{{ .Values.payment.image.repo }}:{{ .Values.payment.image.tag }}

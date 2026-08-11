@@ -31,17 +31,26 @@ redirects HTTP to HTTPS, and discovers the matching ACM certificate from the
 Ingress hostname. ExternalDNS, also using Pod Identity, owns the Route 53 alias
 to the ALB. Its IAM permissions are limited to the selected hosted zone.
 
-Terraform uses the Helm provider to own both cluster-wide controller releases.
+Terraform uses the Helm provider to own the cluster-wide controller releases
+and Metrics Server. Metrics Server supplies resource data to application
+HPAs.
+
 The Sock Shop release remains outside Terraform so the application can be
 installed, upgraded, and removed independently. Before an infrastructure
 destroy, the application must be uninstalled while the controllers are still
 available to clean up the ALB and application DNS aliases.
 
+The AWS application profile runs the eight stateless services with HPA minimum
+two and maximum four replicas. PDBs retain one available replica during
+voluntary disruptions, while soft topology constraints prefer distribution
+across both availability zones and worker nodes. Stateful demo components stay
+single-replica until persistence and service-specific replication are added.
+
 Terraform owns the ACM certificate and DNS validation record, so certificate
 renewal is independent of the application release. The application hostname is
 `socks.obadaqaf.com`.
 
-Persistence, replica distribution, and autoscaling remain later assessment
+Persistent storage and automated worker-node scaling remain later assessment
 steps.
 
 Detailed diagrams and final service-level decisions will be recorded as each

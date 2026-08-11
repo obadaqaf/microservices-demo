@@ -22,7 +22,7 @@ configuration under deploy/kubernetes/terraform.
    endpoint CIDR, application hostname, existing public Route 53 zone ID, and
    review the NAT gateway option.
 4. Initialize, plan, review, and apply environments/dev. Terraform also installs
-   the AWS Load Balancer Controller and ExternalDNS platform releases.
+   the AWS Load Balancer Controller, ExternalDNS, and Metrics Server releases.
 5. Separately deploy the application Helm chart with values-aws.yaml to create
    the HTTPS ALB Ingress.
 

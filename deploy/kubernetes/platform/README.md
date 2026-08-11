@@ -1,18 +1,19 @@
-# EKS platform controllers
+# EKS platform services
 
-The platform layer installs AWS Load Balancer Controller and ExternalDNS as
-separate Helm releases in `kube-system`. Terraform owns the releases, Pod
-Identity IAM roles, and associations. The independently deployed application
-chart owns the ALB Ingress.
+The platform layer installs AWS Load Balancer Controller, ExternalDNS, and
+Metrics Server as separate Helm releases in `kube-system`. Terraform owns the
+releases and the AWS controllers' Pod Identity IAM roles and associations. The
+independently deployed application chart owns the ALB Ingress and HPAs.
 
 Pinned versions:
 
 - AWS Load Balancer Controller chart `3.5.0` / app `v3.5.0`
 - ExternalDNS chart `1.21.1` / app `0.21.0`
+- Metrics Server chart `3.13.1` / app `0.8.1`
 
 ## Install or upgrade the platform
 
-Terraform installs or upgrades both controller releases as part of the normal
+Terraform installs or upgrades all three platform releases as part of the normal
 environment apply:
 
 ```powershell
@@ -33,7 +34,7 @@ helm upgrade --install sock-shop deploy/kubernetes/helm-chart `
   --values deploy/kubernetes/helm-chart/values-aws.yaml `
   --atomic `
   --wait `
-  --timeout 15m
+  --timeout 20m
 ```
 
 The ALB controller discovers the issued ACM certificate from the Ingress host.
@@ -43,6 +44,8 @@ ExternalDNS creates `socks.obadaqaf.com` as an alias to the ALB.
 
 ```powershell
 kubectl get deployment -n kube-system aws-load-balancer-controller external-dns
+kubectl get deployment -n kube-system metrics-server
+kubectl top nodes
 kubectl get ingress -n sock-shop
 kubectl describe ingress -n sock-shop sock-shop-socks-ingress
 Resolve-DnsName socks.obadaqaf.com
@@ -61,4 +64,4 @@ kubectl wait --for=delete ingress/sock-shop-socks-ingress --namespace sock-shop 
 
 After AWS load-balancing resources are gone, run `terraform destroy`. Terraform
 removes the controller Helm releases before it removes their EKS cluster. Do not
-uninstall the two platform releases manually because Terraform owns them.
+uninstall the platform releases manually because Terraform owns them.

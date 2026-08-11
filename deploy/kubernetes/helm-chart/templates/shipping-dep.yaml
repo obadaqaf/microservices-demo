@@ -6,7 +6,7 @@ metadata:
   labels:
     name: shipping
 spec:
-  replicas: 1
+{{ include "sock-shop.replicas" (dict "root" . "replicas" .Values.shipping.replicas) | nindent 2 }}
   selector:
     matchLabels:
       name: shipping
@@ -19,6 +19,7 @@ spec:
         sidecar.istio.io/rewriteAppHTTPProbers: "true"
       {{- end }}
     spec:
+{{ include "sock-shop.topologySpreadConstraints" (dict "root" . "name" "shipping") | nindent 6 }}
       containers:
       - name: shipping
         image: {{if .Values.global.registry}}{{ .Values.global.registry }}/{{end}}{{ .Values.shipping.image.repo }}:{{ .Values.shipping.image.tag }}
@@ -68,4 +69,3 @@ spec:
         - name: tmp-volume
           emptyDir:
             medium: Memory
-
