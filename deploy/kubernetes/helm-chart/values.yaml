@@ -11,8 +11,9 @@ istio:
     enabled: false
 
 ingress:
-    annotations:
-        kubernetes.io/ingress.class: nginx
+    enabled: false
+    className: ''
+    annotations: {}
     labels: {}
     host: ''
     tlsSecretName: ''
@@ -22,12 +23,7 @@ cartsdb:
         repo: mongo
         tag: 4.4.0
     resources:
-        requests:
-            cpu: 500m
-            memory: 512Mi
-        limits:
-            cpu: 500m
-            memory: 512Mi
+        {}
     persistentVolume:
         storageClass: ''
         size: 512Mi
@@ -40,22 +36,17 @@ carts:
     resources:
         limits:
             cpu: 300m
-            memory: 2000Mi
+            memory: 500Mi
         requests:
-            cpu: 300m
-            memory: 2000Mi
+            cpu: 100m
+            memory: 200Mi
 
 cataloguedb:
     image:
         repo: weaveworksdemos/catalogue-db
         tag: 0.3.0
     resources:
-        limits:
-            cpu: 300m
-            memory: 1000Mi
-        requests:
-            cpu: 100m
-            memory: 300Mi
+        {}
 
 catalogue:
     image:
@@ -64,8 +55,8 @@ catalogue:
     containerPort: 80
     resources:
         limits:
-            cpu: 100m
-            memory: 100Mi
+            cpu: 200m
+            memory: 200Mi
         requests:
             cpu: 100m
             memory: 100Mi
@@ -82,6 +73,10 @@ frontend:
         requests:
             cpu: 100m
             memory: 300Mi
+    service:
+        type: ClusterIP
+        port: 80
+        nodePort: null
 
 loadtest:
     replicas: 2
@@ -102,12 +97,7 @@ ordersdb:
         repo: mongo
         tag: 4.4.0
     resources:
-        requests:
-            cpu: 500m
-            memory: 512Mi
-        limits:
-            cpu: 500m
-            memory: 512Mi
+        {}
     persistentVolume:
         storageClass: ''
         size: 512Mi
@@ -120,10 +110,10 @@ orders:
     resources:
         limits:
             cpu: 500m
-            memory: 2000Mi
+            memory: 500Mi
         requests:
-            cpu: 200m
-            memory: 2000Mi
+            cpu: 100m
+            memory: 300Mi
 
 payment:
     image:
@@ -133,10 +123,10 @@ payment:
     containerPort: 8080
     resources:
         limits:
-            cpu: 100m
-            memory: 100Mi
+            cpu: 200m
+            memory: 200Mi
         requests:
-            cpu: 100m
+            cpu: 99m
             memory: 100Mi
 
 queuemaster:
@@ -146,34 +136,28 @@ queuemaster:
     resources:
         limits:
             cpu: 300m
-            memory: 1000Mi
+            memory: 500Mi
         requests:
-            cpu: 300m
-            memory: 1000Mi
+            cpu: 100m
+            memory: 300Mi
 
 rabbitmq:
     image:
         repo: rabbitmq
-        tag: 3.6.8
+        tag: 3.6.8-management
+    exporter:
+        image:
+            repo: kbudde/rabbitmq-exporter
+            tag: latest
     resources:
-        requests:
-            memory: 256Mi
-            cpu: 350m
-        limits:
-            memory: 512Mi
-            cpu: 1
+        {}
 
 sessiondb:
     image:
         repo: redis
         tag: alpine
     resources:
-        requests:
-            memory: 256Mi
-            cpu: 250m
-        limits:
-            memory: 256Mi
-            cpu: 250m
+        {}
     persistentVolume:
         storageClass: ''
         size: 512Mi
@@ -186,22 +170,17 @@ shipping:
     resources:
         limits:
             cpu: 300m
-            memory: 2000Mi
+            memory: 500Mi
         requests:
-            cpu: 300m
-            memory: 2000Mi
+            cpu: 100m
+            memory: 300Mi
 
 userdb:
     image:
         repo: weaveworksdemos/user-db
-        tag: 0.4.0
+        tag: 0.3.0
     resources:
-        limits:
-            cpu: 300m
-            memory: 1000Mi
-        requests:
-            cpu: 100m
-            memory: 300Mi
+        {}
 
 user:
     image:
@@ -211,10 +190,10 @@ user:
     resources:
         limits:
             cpu: 300m
-            memory: 1000Mi
+            memory: 200Mi
         requests:
             cpu: 100m
-            memory: 400Mi
+            memory: 100Mi
 
 zipkincron:
     image:

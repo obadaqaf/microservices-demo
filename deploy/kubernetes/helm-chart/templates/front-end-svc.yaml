@@ -6,10 +6,14 @@ metadata:
   labels:
     name: front-end
 spec:
-  type: NodePort
+  type: {{ .Values.frontend.service.type }}
   ports:
-  - port: 80
+  - port: {{ .Values.frontend.service.port }}
     targetPort: 8079
-    nodePort: 30001
+    protocol: TCP
+    name: http
+{{- if and (eq .Values.frontend.service.type "NodePort") .Values.frontend.service.nodePort }}
+    nodePort: {{ .Values.frontend.service.nodePort }}
+{{- end }}
   selector:
     name: front-end

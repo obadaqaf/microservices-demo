@@ -8,7 +8,7 @@
 | Storage | Amazon EBS CSI driver and persistent volumes | Driver implemented; application volumes planned |
 | High availability | Multi-AZ nodes, multiple replicas, topology spread, and PDBs | Planned |
 | Scalability | HPA plus node autoscaling | Planned |
-| Automated deployment | GitHub Actions and repeatable application deployment | Planned |
+| Automated deployment | Helm release and GitHub Actions | Helm chart implemented; CI planned |
 | Monitoring and logging | CloudWatch Observability add-on, alarms, and dashboard | Planned |
 | Advanced feature | Security scanning and autoscaling | Planned |
 | Documentation | Architecture, runbook, trade-offs, and presentation | In progress |

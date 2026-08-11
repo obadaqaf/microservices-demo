@@ -23,5 +23,10 @@ Identity Agent, VPC CNI, and then managed nodes. Remaining add-ons follow the
 healthy node group. Terraform reverses these dependencies during teardown so
 the managed node group is removed before the cluster.
 
+Sock Shop is deployed as a single Helm release in the `sock-shop` namespace.
+The first release mirrors the locally tested manifest and uses a ClusterIP front
+end accessed by port-forwarding. Public ALB Ingress, persistence, replica
+distribution, and autoscaling are layered onto the chart in later steps.
+
 Detailed diagrams and final service-level decisions will be recorded as each
 Terraform module is implemented.

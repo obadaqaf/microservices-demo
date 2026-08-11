@@ -1,14 +1,27 @@
+{{- if .Values.ingress.enabled }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
+  name: {{ include "fullname" . }}-socks-ingress
+{{- with .Values.ingress.annotations }}
   annotations:
-{{ toYaml .Values.ingress.annotations | indent 4 }}
+{{ toYaml . | indent 4 }}
+{{- end }}
+{{- with .Values.ingress.labels }}
   labels:
-{{ toYaml .Values.ingress.labels | indent 4 }}
-  name: {{ template "fullname" .}}-socks-ingress
+{{ toYaml . | indent 4 }}
+{{- end }}
 spec:
+{{- if .Values.ingress.className }}
+  ingressClassName: {{ .Values.ingress.className }}
+{{- end }}
   rules:
+  {{- if .Values.ingress.host }}
+  - host: {{ .Values.ingress.host | quote }}
+    http:
+  {{- else }}
   - http:
+  {{- end }}
       paths:
       - backend:
           service:
@@ -17,14 +30,12 @@ spec:
               number: 80
         path: /
         pathType: Prefix
-    {{- if .Values.host }}
-    host: {{ template "host" . }}
-    {{- end }}
   {{- if .Values.ingress.tlsSecretName }}
   tls:
   - secretName: {{ .Values.ingress.tlsSecretName }}
-    {{- if .Values.host }}
+    {{- if .Values.ingress.host }}
     hosts:
-    - {{ template "host" . }}
+    - {{ .Values.ingress.host | quote }}
     {{- end }}
   {{- end }}
+{{- end }}

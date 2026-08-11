@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "{{ include "fullname" . }}-frontend-test"
+  labels:
+    app.kubernetes.io/name: {{ include "name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    "helm.sh/hook": test
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  containers:
+  - name: wget
+    image: busybox:1.36
+    command:
+    - wget
+    - --spider
+    - --timeout=10
+    - http://front-end:{{ .Values.frontend.service.port }}/
