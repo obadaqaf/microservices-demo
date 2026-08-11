@@ -65,7 +65,7 @@ helm upgrade --install sock-shop deploy/kubernetes/helm-chart `
   --timeout 15m
 ```
 
-This creates `https://sock-shop.obadaqaf.com`. See
+This creates `https://socks.obadaqaf.com`. See
 deploy/kubernetes/platform/README.md for the controller prerequisites and safe
 teardown order.
 

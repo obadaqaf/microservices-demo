@@ -33,7 +33,7 @@ to the ALB. Its IAM permissions are limited to the selected hosted zone.
 
 Terraform owns the ACM certificate and DNS validation record, so certificate
 renewal is independent of the application release. The application hostname is
-`sock-shop.obadaqaf.com`.
+`socks.obadaqaf.com`.
 
 Persistence, replica distribution, and autoscaling remain later assessment
 steps.

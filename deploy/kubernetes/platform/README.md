@@ -42,7 +42,7 @@ helm upgrade --install sock-shop deploy/kubernetes/helm-chart `
 ```
 
 The ALB controller discovers the issued ACM certificate from the Ingress host.
-ExternalDNS creates `sock-shop.obadaqaf.com` as an alias to the ALB.
+ExternalDNS creates `socks.obadaqaf.com` as an alias to the ALB.
 
 ## Verify
 
@@ -50,8 +50,8 @@ ExternalDNS creates `sock-shop.obadaqaf.com` as an alias to the ALB.
 kubectl get deployment -n kube-system aws-load-balancer-controller external-dns
 kubectl get ingress -n sock-shop
 kubectl describe ingress -n sock-shop sock-shop-socks-ingress
-Resolve-DnsName sock-shop.obadaqaf.com
-curl.exe -I https://sock-shop.obadaqaf.com
+Resolve-DnsName socks.obadaqaf.com
+curl.exe -I https://socks.obadaqaf.com
 ```
 
 ## Teardown order
