@@ -31,8 +31,12 @@ No AWS access key is stored in GitHub. The role trust policy accepts only the
 OIDC subject below:
 
 ```text
-repo:obadaqaf/microservices-demo:environment:dev
+repo:obadaqaf@50322336/microservices-demo@1329617813:environment:dev
 ```
+
+GitHub repositories created after July 15, 2026 use immutable owner and
+repository IDs in the default OIDC subject. Keeping those IDs in Terraform
+prevents repository renames or recycled names from inheriting this trust.
 
 The deployment policy grants the AWS services Terraform needs, access only to
 the dev state object, and IAM management only for `sock-shop-dev-*` roles and

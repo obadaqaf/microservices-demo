@@ -1,8 +1,9 @@
 data "aws_caller_identity" "current" {}
 
 locals {
-  github_oidc_url        = "https://token.actions.githubusercontent.com"
-  github_actions_subject = "repo:${var.github_repository}:environment:${var.github_environment}"
+  github_oidc_url         = "https://token.actions.githubusercontent.com"
+  github_repository_parts = split("/", var.github_repository)
+  github_actions_subject  = "repo:${local.github_repository_parts[0]}@${var.github_repository_owner_id}/${local.github_repository_parts[1]}@${var.github_repository_id}:environment:${var.github_environment}"
 }
 
 resource "aws_iam_openid_connect_provider" "github_actions" {
