@@ -156,6 +156,21 @@ variable "route53_zone_id" {
   type        = string
 }
 
+variable "github_actions_deploy_role_arn" {
+  description = "Optional GitHub Actions IAM role granted Kubernetes administrator access for deployment verification."
+  type        = string
+  default     = null
+  nullable    = true
+
+  validation {
+    condition = (
+      var.github_actions_deploy_role_arn == null ||
+      can(regex("^arn:aws:iam::[0-9]{12}:role/.+$", var.github_actions_deploy_role_arn))
+    )
+    error_message = "github_actions_deploy_role_arn must be null or a valid IAM role ARN."
+  }
+}
+
 variable "additional_tags" {
   description = "Additional tags applied to environment resources."
   type        = map(string)

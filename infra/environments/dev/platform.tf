@@ -17,7 +17,10 @@ resource "helm_release" "aws_load_balancer_controller" {
   wait            = true
   timeout         = 600
 
-  depends_on = [module.eks]
+  depends_on = [
+    module.eks,
+    aws_eks_access_policy_association.github_actions_cluster_admin
+  ]
 }
 
 resource "helm_release" "external_dns" {
@@ -36,7 +39,10 @@ resource "helm_release" "external_dns" {
   wait            = true
   timeout         = 600
 
-  depends_on = [module.eks]
+  depends_on = [
+    module.eks,
+    aws_eks_access_policy_association.github_actions_cluster_admin
+  ]
 }
 
 resource "helm_release" "metrics_server" {
@@ -55,5 +61,8 @@ resource "helm_release" "metrics_server" {
   wait            = true
   timeout         = 600
 
-  depends_on = [module.eks]
+  depends_on = [
+    module.eks,
+    aws_eks_access_policy_association.github_actions_cluster_admin
+  ]
 }

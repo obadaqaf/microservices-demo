@@ -1,6 +1,11 @@
 aws_region        = "eu-west-1"
 state_bucket_name = "replace-with-a-globally-unique-sock-shop-tfstate-name"
 
+github_repository        = "obadaqaf/microservices-demo"
+github_environment       = "dev"
+github_actions_role_name = "sock-shop-github-actions-deploy"
+environment_state_key    = "sock-shop/dev/terraform.tfstate"
+
 additional_tags = {
   Owner      = "replace-me"
   Assessment = "Avertra-DevOps"

@@ -28,6 +28,10 @@ cloudwatch_alarm_action_arns = []
 application_domain_name = "sock-shop.example.com"
 route53_zone_id          = "Z1234567890ABC"
 
+# Set this when planning locally if GitHub Actions must manage an existing cluster.
+# The deployment workflow passes the value automatically.
+github_actions_deploy_role_arn = null
+
 additional_tags = {
   Owner      = "replace-me"
   Assessment = "Avertra-DevOps"

@@ -1,0 +1,225 @@
+name: Deploy dev
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Create a Terraform plan, or plan and apply it before deploying Helm
+        required: true
+        default: plan
+        type: choice
+        options:
+          - plan
+          - apply
+      admin_cidrs:
+        description: JSON list of persistent trusted CIDRs for local EKS access
+        required: true
+        default: '["46.185.161.162/32"]'
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: sock-shop-dev-deployment
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-west-1
+  AWS_DEPLOY_ROLE_ARN: arn:aws:iam::303701992430:role/sock-shop-github-actions-deploy
+  TF_STATE_BUCKET: sock-shop-assessment-tfstate-303701992430-eu-west-1
+  TF_STATE_KEY: sock-shop/dev/terraform.tfstate
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: 'false'
+  TF_VAR_github_actions_deploy_role_arn: arn:aws:iam::303701992430:role/sock-shop-github-actions-deploy
+  APPLICATION_DOMAIN: socks.obadaqaf.com
+
+jobs:
+  deploy:
+    name: ${{ inputs.operation == 'apply' && 'Plan, apply, and deploy' || 'Plan only' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: dev
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+
+      - name: Set up Helm
+        if: inputs.operation == 'apply'
+        uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+        with:
+          version: v4.1.4
+
+      - name: Set up kubectl
+        if: inputs.operation == 'apply'
+        uses: azure/setup-kubectl@776406bce94f63e41d621b960d78ee25c8b76ede # v4
+        with:
+          version: v1.36.1
+
+      - name: Configure AWS credentials with GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6.2.3
+        with:
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-${{ github.run_id }}
+
+      - name: Confirm AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Build trusted EKS API CIDR list
+        env:
+          ADMIN_CIDRS: ${{ inputs.admin_cidrs }}
+        run: |
+          set -euo pipefail
+
+          if ! jq -e 'type == "array" and all(.[]; type == "string") and index("0.0.0.0/0") == null' \
+            <<< "${ADMIN_CIDRS}" >/dev/null; then
+            echo "admin_cidrs must be a JSON array of CIDRs and cannot contain 0.0.0.0/0." >&2
+            exit 1
+          fi
+
+          runner_ip="$(curl --fail --silent --show-error https://checkip.amazonaws.com | tr -d '[:space:]')"
+          trusted_cidrs="$(jq --compact-output --null-input \
+            --arg runner "${runner_ip}/32" \
+            --argjson admins "${ADMIN_CIDRS}" \
+            '$admins + [$runner] | unique')"
+
+          echo "TF_VAR_cluster_endpoint_public_access_cidrs=${trusted_cidrs}" >> "${GITHUB_ENV}"
+          echo "Runner address added to the EKS allowlist: ${runner_ip}/32"
+
+      - name: Initialize Terraform backend
+        run: |
+          terraform -chdir=infra/environments/dev init \
+            -reconfigure \
+            -input=false \
+            -backend-config="bucket=${TF_STATE_BUCKET}" \
+            -backend-config="key=${TF_STATE_KEY}" \
+            -backend-config="region=${AWS_REGION}" \
+            -backend-config="encrypt=true" \
+            -backend-config="use_lockfile=true"
+
+      - name: Create saved Terraform plan
+        run: |
+          terraform -chdir=infra/environments/dev plan \
+            -input=false \
+            -lock-timeout=5m \
+            -var-file=assessment.tfvars.json \
+            -out="${RUNNER_TEMP}/dev.tfplan"
+
+          terraform -chdir=infra/environments/dev show \
+            -no-color "${RUNNER_TEMP}/dev.tfplan" \
+            > "${RUNNER_TEMP}/dev-plan.txt"
+
+      - name: Summarize Terraform plan
+        run: |
+          {
+            echo '## Terraform dev plan'
+            echo
+            echo '```text'
+            tail -n 30 "${RUNNER_TEMP}/dev-plan.txt"
+            echo '```'
+            echo
+            echo "Requested operation: **${{ inputs.operation }}**"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Apply the reviewed saved plan
+        if: inputs.operation == 'apply'
+        run: |
+          terraform -chdir=infra/environments/dev apply \
+            -input=false \
+            -lock-timeout=5m \
+            -auto-approve \
+            "${RUNNER_TEMP}/dev.tfplan"
+
+      - name: Configure kubectl
+        if: inputs.operation == 'apply'
+        run: |
+          cluster_name="$(terraform -chdir=infra/environments/dev output -raw cluster_name)"
+          echo "EKS_CLUSTER_NAME=${cluster_name}" >> "${GITHUB_ENV}"
+          aws eks update-kubeconfig --region "${AWS_REGION}" --name "${cluster_name}"
+
+      - name: Verify EKS and platform components
+        if: inputs.operation == 'apply'
+        run: |
+          kubectl wait --for=condition=Ready nodes --all --timeout=15m
+          kubectl rollout status deployment/aws-load-balancer-controller \
+            --namespace kube-system --timeout=10m
+          kubectl rollout status deployment/external-dns \
+            --namespace kube-system --timeout=10m
+          kubectl rollout status deployment/metrics-server \
+            --namespace kube-system --timeout=10m
+          aws eks describe-addon \
+            --cluster-name "${EKS_CLUSTER_NAME}" \
+            --addon-name amazon-cloudwatch-observability \
+            --query 'addon.status' \
+            --output text | grep -Fx ACTIVE
+
+      - name: Deploy Sock Shop with Helm
+        if: inputs.operation == 'apply'
+        run: |
+          helm upgrade --install sock-shop deploy/kubernetes/helm-chart \
+            --namespace sock-shop \
+            --create-namespace \
+            --values deploy/kubernetes/helm-chart/values-aws.yaml \
+            --rollback-on-failure \
+            --wait \
+            --timeout 20m
+
+      - name: Verify application availability and scaling resources
+        if: inputs.operation == 'apply'
+        run: |
+          kubectl get nodes -o wide
+          kubectl get deployments,pods,hpa,pdb,ingress --namespace sock-shop
+          kubectl wait --for=condition=Available deployments --all \
+            --namespace sock-shop --timeout=15m
+          helm test sock-shop --namespace sock-shop --logs --timeout 5m
+
+          for attempt in {1..40}; do
+            alb_hostname="$(kubectl get ingress sock-shop-socks-ingress \
+              --namespace sock-shop \
+              --output jsonpath='{.status.loadBalancer.ingress[0].hostname}' 2>/dev/null || true)"
+            if [[ -n "${alb_hostname}" ]]; then
+              echo "ALB hostname: ${alb_hostname}"
+              break
+            fi
+            sleep 15
+          done
+          test -n "${alb_hostname:-}"
+
+          curl --fail --show-error --silent \
+            --retry 30 --retry-delay 10 --retry-all-errors \
+            --max-time 15 \
+            "https://${APPLICATION_DOMAIN}/" >/dev/null
+
+      - name: Verify CloudWatch resources
+        if: inputs.operation == 'apply'
+        run: |
+          dashboard_name="$(terraform -chdir=infra/environments/dev output -raw cloudwatch_dashboard_name)"
+          aws cloudwatch get-dashboard --dashboard-name "${dashboard_name}" >/dev/null
+
+          mapfile -t alarm_names < <(
+            terraform -chdir=infra/environments/dev output -json cloudwatch_alarm_names | jq -r '.[]'
+          )
+          aws cloudwatch describe-alarms --alarm-names "${alarm_names[@]}" >/dev/null
+
+      - name: Publish deployment summary
+        if: inputs.operation == 'apply'
+        run: |
+          dashboard_url="$(terraform -chdir=infra/environments/dev output -raw cloudwatch_dashboard_url)"
+          {
+            echo '## Sock Shop dev deployment'
+            echo
+            echo "- Application: https://${APPLICATION_DOMAIN}"
+            echo "- EKS cluster: ${EKS_CLUSTER_NAME}"
+            echo "- CloudWatch dashboard: ${dashboard_url}"
+            echo "- Helm release: sock-shop (namespace sock-shop)"
+            echo "- Commit: ${GITHUB_SHA}"
+          } >> "${GITHUB_STEP_SUMMARY}"

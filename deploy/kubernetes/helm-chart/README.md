@@ -27,13 +27,13 @@ Run from the repository root:
 helm upgrade --install sock-shop deploy/kubernetes/helm-chart `
   --namespace sock-shop `
   --create-namespace `
-  --atomic `
+  --rollback-on-failure `
   --wait `
   --timeout 15m
 ```
 
-`--atomic` removes a failed first installation or rolls a failed upgrade back,
-which prevents a partial Helm release from being left behind.
+`--rollback-on-failure` removes a failed first installation or rolls a failed
+upgrade back, which prevents a partial Helm release from being left behind.
 
 Check the release and application:
 
@@ -61,7 +61,7 @@ helm upgrade --install sock-shop deploy/kubernetes/helm-chart `
   --namespace sock-shop `
   --create-namespace `
   --values deploy/kubernetes/helm-chart/values-aws.yaml `
-  --atomic `
+  --rollback-on-failure `
   --wait `
   --timeout 20m
 ```

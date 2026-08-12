@@ -19,3 +19,32 @@ variable "additional_tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "github_repository" {
+  description = "GitHub repository allowed to assume the deployment role, in owner/name format."
+  type        = string
+  default     = "obadaqaf/microservices-demo"
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", var.github_repository))
+    error_message = "github_repository must use owner/name format."
+  }
+}
+
+variable "github_environment" {
+  description = "GitHub environment whose workflows may assume the deployment role."
+  type        = string
+  default     = "dev"
+}
+
+variable "github_actions_role_name" {
+  description = "Name of the IAM role assumed by the GitHub Actions deployment workflow."
+  type        = string
+  default     = "sock-shop-github-actions-deploy"
+}
+
+variable "environment_state_key" {
+  description = "S3 object key used by the deployable environment's Terraform state."
+  type        = string
+  default     = "sock-shop/dev/terraform.tfstate"
+}
