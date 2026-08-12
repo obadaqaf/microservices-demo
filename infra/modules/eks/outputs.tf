@@ -27,3 +27,8 @@ output "node_group_name" {
   description = "Name of the EKS managed node group."
   value       = aws_eks_node_group.this.node_group_name
 }
+
+output "control_plane_log_group_name" {
+  description = "CloudWatch log group receiving EKS control-plane logs."
+  value       = aws_cloudwatch_log_group.eks_control_plane.name
+}

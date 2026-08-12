@@ -122,6 +122,30 @@ variable "control_plane_log_retention_days" {
   default     = 14
 }
 
+variable "container_insights_log_retention_days" {
+  description = "Retention period for Container Insights application, data-plane, host, and performance logs."
+  type        = number
+  default     = 14
+}
+
+variable "node_cpu_alarm_threshold" {
+  description = "Cluster-average worker CPU percentage that triggers the CloudWatch alarm."
+  type        = number
+  default     = 80
+}
+
+variable "node_memory_alarm_threshold" {
+  description = "Cluster-average worker memory percentage that triggers the CloudWatch alarm."
+  type        = number
+  default     = 85
+}
+
+variable "cloudwatch_alarm_action_arns" {
+  description = "Optional SNS topic ARNs used for CloudWatch alarm and recovery notifications."
+  type        = list(string)
+  default     = []
+}
+
 variable "application_domain_name" {
   description = "Public hostname used by the Sock Shop HTTPS Ingress."
   type        = string

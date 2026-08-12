@@ -47,3 +47,23 @@ output "acm_certificate_arn" {
   description = "ARN of the validated ACM certificate used by the ALB."
   value       = module.dns.certificate_arn
 }
+
+output "cloudwatch_dashboard_name" {
+  description = "Name of the CloudWatch EKS operations dashboard."
+  value       = module.observability.dashboard_name
+}
+
+output "cloudwatch_dashboard_url" {
+  description = "AWS console URL for the CloudWatch EKS operations dashboard."
+  value       = module.observability.dashboard_url
+}
+
+output "container_insights_log_group_names" {
+  description = "CloudWatch log groups receiving container and performance data."
+  value       = module.observability.container_insights_log_group_names
+}
+
+output "cloudwatch_alarm_names" {
+  description = "CloudWatch alarms monitoring EKS health and resource utilization."
+  value       = module.observability.alarm_names
+}

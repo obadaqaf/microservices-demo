@@ -12,7 +12,8 @@ configuration under deploy/kubernetes/terraform.
 - modules/eks owns EKS, managed nodes, and core add-ons.
 - modules/iam owns workload and platform-controller IAM roles.
 - modules/dns owns the ACM certificate and its Route 53 validation records.
-- modules/observability owns CloudWatch logs, dashboards, and alarms.
+- modules/observability owns the CloudWatch Observability EKS add-on, Container
+  Insights log retention, dashboard, and alarms.
 
 ## Deployment order
 
@@ -22,7 +23,8 @@ configuration under deploy/kubernetes/terraform.
    endpoint CIDR, application hostname, existing public Route 53 zone ID, and
    review the NAT gateway option.
 4. Initialize, plan, review, and apply environments/dev. Terraform also installs
-   the AWS Load Balancer Controller, ExternalDNS, and Metrics Server releases.
+   the AWS Load Balancer Controller, ExternalDNS, Metrics Server, and CloudWatch
+   Observability platform components.
 5. Separately deploy the application Helm chart with values-aws.yaml to create
    the HTTPS ALB Ingress.
 

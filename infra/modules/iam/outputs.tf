@@ -39,3 +39,10 @@ output "external_dns_role_arn" {
 
   depends_on = [aws_iam_role_policy_attachment.external_dns]
 }
+
+output "cloudwatch_observability_role_arn" {
+  description = "Pod Identity role ARN for the CloudWatch Observability EKS add-on."
+  value       = aws_iam_role.cloudwatch_observability.arn
+
+  depends_on = [aws_iam_role_policy_attachment.cloudwatch_observability]
+}

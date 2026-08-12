@@ -144,3 +144,14 @@ resource "aws_iam_role_policy_attachment" "external_dns" {
   role       = aws_iam_role.external_dns.name
   policy_arn = aws_iam_policy.external_dns.arn
 }
+
+resource "aws_iam_role" "cloudwatch_observability" {
+  name               = "${var.name}-cloudwatch-observability-role"
+  assume_role_policy = data.aws_iam_policy_document.eks_pod_identity_assume_role.json
+  tags               = var.tags
+}
+
+resource "aws_iam_role_policy_attachment" "cloudwatch_observability" {
+  role       = aws_iam_role.cloudwatch_observability.name
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+}

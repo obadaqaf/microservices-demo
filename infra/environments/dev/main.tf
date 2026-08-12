@@ -67,3 +67,21 @@ module "dns" {
   route53_zone_id = var.route53_zone_id
   tags            = local.common_tags
 }
+
+module "observability" {
+  source = "../../modules/observability"
+
+  name                              = local.name_prefix
+  cluster_name                      = module.eks.cluster_name
+  aws_region                        = var.aws_region
+  cloudwatch_observability_role_arn = module.iam.cloudwatch_observability_role_arn
+  control_plane_log_group_name      = module.eks.control_plane_log_group_name
+  application_namespace             = "sock-shop"
+  log_retention_days                = var.container_insights_log_retention_days
+  node_cpu_alarm_threshold          = var.node_cpu_alarm_threshold
+  node_memory_alarm_threshold       = var.node_memory_alarm_threshold
+  alarm_action_arns                 = var.cloudwatch_alarm_action_arns
+  tags                              = local.common_tags
+
+  depends_on = [module.eks]
+}

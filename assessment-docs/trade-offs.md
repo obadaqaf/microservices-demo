@@ -58,3 +58,23 @@ scaling remains opt-in because several legacy services exceed an 80% memory
 utilization target while idle and would scale unnecessarily. HPA does not add
 EC2 capacity; pods can remain Pending if the worker nodes are full until the
 separate node-autoscaling task is implemented.
+
+## CloudWatch observability scope and cost
+
+The AWS-managed CloudWatch Observability EKS add-on is used instead of operating
+a separate Prometheus, Elasticsearch, and Grafana stack for this assessment. It
+provides managed Container Insights metrics and centralized application,
+data-plane, host, performance, and control-plane logs with fewer platform
+components to maintain.
+
+Container Insights and CloudWatch Logs are usage-priced, so all log groups use
+14-day retention by default and accelerated-compute metrics are disabled on the
+general-purpose node group. Application Signals auto-monitoring is also disabled
+because it would mutate supported application pods and generate request-based
+telemetry charges. The trade-off is that this baseline provides infrastructure
+and log observability but not distributed tracing or application-level service
+maps.
+
+CloudWatch alarms exist even when no notification action is configured. SNS
+topic ARNs can be supplied later; keeping them optional avoids creating an email
+subscription that remains `PendingConfirmation` during automated deployment.

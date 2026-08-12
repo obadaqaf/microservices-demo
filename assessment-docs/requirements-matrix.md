@@ -9,6 +9,6 @@
 | High availability | Multi-AZ nodes, multiple replicas, topology spread, and PDBs | Implemented and validated in AWS |
 | Scalability | HPA plus node autoscaling | HPA and Metrics Server implemented and validated; node autoscaling planned |
 | Automated deployment | Terraform-managed platform Helm releases, independent application Helm release, and GitHub Actions | Platform and application deployment implemented; CI planned |
-| Monitoring and logging | CloudWatch Observability add-on, alarms, and dashboard | Planned |
+| Monitoring and logging | CloudWatch Observability add-on, Container Insights logs/metrics, alarms, and dashboard | Implemented in Terraform; AWS validation pending |
 | Advanced feature | Security scanning and autoscaling | Planned |
 | Documentation | Architecture, runbook, trade-offs, and presentation | In progress |

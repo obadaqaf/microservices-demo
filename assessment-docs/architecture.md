@@ -35,6 +35,19 @@ Terraform uses the Helm provider to own the cluster-wide controller releases
 and Metrics Server. Metrics Server supplies resource data to application
 HPAs.
 
+Terraform also installs the AWS-managed CloudWatch Observability EKS add-on
+through a dedicated Pod Identity role. Container Insights exports enhanced EKS
+metrics and dynamically creates log streams inside Terraform-retained
+application, data-plane, host, and performance log groups. Application Signals
+auto-instrumentation is disabled for this assessment baseline to avoid mutating
+the legacy workloads and generating unnecessary telemetry charges.
+
+The CloudWatch operations dashboard combines worker utilization, node health,
+Sock Shop pod count, application-error logs, and Kubernetes audit events. Three
+alarms cover failed nodes, sustained high worker CPU, and sustained high worker
+memory. SNS actions remain optional so an assessment deployment does not create
+an unconfirmed email subscription.
+
 The Sock Shop release remains outside Terraform so the application can be
 installed, upgraded, and removed independently. Before an infrastructure
 destroy, the application must be uninstalled while the controllers are still
