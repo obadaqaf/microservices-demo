@@ -1,38 +1,8 @@
-aws_region              = "eu-west-1"
-project_name            = "sock-shop"
-environment             = "dev"
-vpc_cidr                = "10.20.0.0/16"
-availability_zone_count   = 2
-enable_nat_gateway_per_az = true
+# Local-only overrides. Keep shared, non-secret environment settings in
+# assessment.tfvars.json and pass that file to every local Terraform command.
 
 # Replace this documentation-only address with your current trusted public IP /32.
 cluster_endpoint_public_access_cidrs = ["203.0.113.10/32"]
 
-node_instance_types = ["t3a.medium", "t3.medium"]
-node_capacity_type  = "ON_DEMAND"
-node_disk_size_gib  = 20
-
-node_scaling = {
-  min_size     = 2
-  desired_size = 3
-  max_size     = 4
-}
-
-control_plane_log_retention_days      = 14
-container_insights_log_retention_days = 14
-
-node_cpu_alarm_threshold     = 80
-node_memory_alarm_threshold  = 85
-cloudwatch_alarm_action_arns = []
-
-application_domain_name = "sock-shop.example.com"
-route53_zone_id          = "Z1234567890ABC"
-
-# Set this when planning locally if GitHub Actions must manage an existing cluster.
-# The deployment workflow passes the value automatically.
-github_actions_deploy_role_arn = null
-
-additional_tags = {
-  Owner      = "replace-me"
-  Assessment = "Avertra-DevOps"
-}
+# Keep this role in local plans so Terraform does not remove its EKS access entry.
+github_actions_deploy_role_arn = "arn:aws:iam::123456789012:role/sock-shop-github-actions-deploy"

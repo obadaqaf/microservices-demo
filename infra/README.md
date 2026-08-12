@@ -19,9 +19,9 @@ configuration under deploy/kubernetes/terraform.
 
 1. Apply bootstrap once using local Terraform state.
 2. Copy backend.hcl.example to backend.hcl and set the bucket name.
-3. Copy terraform.tfvars.example to terraform.tfvars. Set the trusted EKS
-   endpoint CIDR, application hostname, existing public Route 53 zone ID, and
-   review the NAT gateway option.
+3. Keep shared environment settings in the versioned assessment.tfvars.json.
+   Copy terraform.tfvars.example to terraform.tfvars and set only the local
+   trusted EKS endpoint CIDR and GitHub deployment-role ARN.
 4. Initialize, plan, review, and apply environments/dev. Terraform also installs
    the AWS Load Balancer Controller, ExternalDNS, Metrics Server, and CloudWatch
    Observability platform components.
@@ -41,7 +41,7 @@ With those Kubernetes-managed AWS resources gone, the Terraform environment is
 removed in dependency order with one command:
 
 ```powershell
-terraform -chdir=infra/environments/dev destroy -var-file=terraform.tfvars
+terraform -chdir=infra/environments/dev destroy -var-file=assessment.tfvars.json
 ```
 
 Terraform deletes the platform Helm releases, workload add-ons, managed node

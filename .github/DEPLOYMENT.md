@@ -1,20 +1,23 @@
 # GitHub Actions validation and dev deployment
 
-The repository has two intentionally separate workflows:
+The repository has three separate workflows:
 
-- `Validate` runs on pull requests, pushes to `master` and
-  `assessment/aws-eks`, and on demand. It does not receive AWS credentials.
-- `Deploy dev` runs only through `workflow_dispatch`. It can create a saved
-  Terraform plan without changing AWS, or apply that exact plan and then
-  deploy the application as a separate Helm release.
+- `Validate` checks Terraform formatting and validation, Helm rendering,
+  Kubernetes schemas, configuration security, and workflow syntax. It receives
+  no AWS credentials.
+- `Deploy infrastructure dev` plans or applies the Terraform-owned AWS and EKS
+  platform resources. It never deploys the Sock Shop application release.
+- `Deploy application dev` upgrades the independently managed `sock-shop` Helm
+  release. It never runs Terraform.
 
-There is deliberately no automatic destroy workflow. Destroying the EKS
-environment is a high-impact operation and remains an explicit local action.
+Both deployment workflows are manual and share one concurrency group, so an
+infrastructure operation and an application deployment cannot overlap. There
+is deliberately no automatic destroy workflow.
 
 ## One-time AWS bootstrap
 
-The bootstrap stack owns the remote-state bucket, the GitHub OIDC provider,
-and the dedicated deployment role. Run this once from a trusted workstation:
+The bootstrap stack owns the remote-state bucket, GitHub OIDC provider, and
+dedicated deployment role. Run it once from a trusted workstation:
 
 ```powershell
 terraform -chdir="infra/bootstrap" init
@@ -24,89 +27,77 @@ terraform -chdir="infra/bootstrap" plan `
   -var="state_bucket_name=sock-shop-assessment-tfstate-303701992430-eu-west-1" `
   -out="github-actions-bootstrap.tfplan"
 terraform -chdir="infra/bootstrap" apply "github-actions-bootstrap.tfplan"
-terraform -chdir="infra/bootstrap" output github_actions_deploy_role_arn
 ```
 
-No AWS access key is stored in GitHub. The role trust policy accepts only the
-OIDC subject below:
+No AWS access key is stored in GitHub. The deployment role trusts only the
+immutable GitHub environment subject:
 
 ```text
 repo:obadaqaf@50322336/microservices-demo@1329617813:environment:dev
 ```
 
-GitHub repositories created after July 15, 2026 use immutable owner and
-repository IDs in the default OIDC subject. Keeping those IDs in Terraform
-prevents repository renames or recycled names from inheriting this trust.
+The environment stack creates an EKS access entry with cluster administrator
+access for the deployment role. This permits Terraform to read its platform
+Helm releases and permits the application workflow to deploy into EKS.
 
-The deployment policy grants the AWS services Terraform needs, access only to
-the dev state object, and IAM management only for `sock-shop-dev-*` roles and
-policies. The environment Terraform also creates an EKS access entry for this
-role so that post-apply `kubectl` and Helm checks work even when the cluster was
-originally created from a local administrator session.
+## EKS runner connectivity
 
-## GitHub environment
+GitHub-hosted runners have ephemeral public IP addresses. At the beginning of
+each deployment workflow, the current runner `/32` is temporarily added to the
+EKS public endpoint allowlist. The workflow waits for EKS, verifies Kubernetes
+authorization, performs its work, and restores `admin_cidrs` in an `always()`
+cleanup step. The endpoint is never opened to `0.0.0.0/0`.
 
-The workflow references the `dev` environment so its name is included in the
-GitHub OIDC subject and the AWS trust policy. No required-reviewer protection
-is configured for this assessment; `workflow_dispatch`, the explicit
-`plan`/`apply` choice, and deployment concurrency are the operational guards.
-GitHub creates the environment when the workflow first references it.
+This temporary access happens before Terraform refresh. Without it, Terraform's
+Helm provider cannot reliably see existing releases and may incorrectly propose
+creating them again.
 
-The repository's account, region, state location, hosted-zone ID, and domain
-are non-secret assessment configuration and are versioned in the deployment
-workflow. The workflow contains no long-lived credentials or secrets.
+## Canonical Terraform inputs
 
-## Run the pipeline
+`infra/environments/dev/assessment.tfvars.json` is the versioned source of
+truth for shared, non-sensitive environment settings. The ignored
+`terraform.tfvars` contains only workstation-specific overrides:
 
-1. Push this branch to GitHub and open the **Actions** tab.
-2. Run **Validate** and confirm all four jobs pass.
-3. Run **Deploy dev** with `operation=plan` first.
-4. Review the plan in the job log and workflow summary.
-5. Run **Deploy dev** again with `operation=apply`.
+```hcl
+cluster_endpoint_public_access_cidrs = ["YOUR.PUBLIC.IP/32"]
+github_actions_deploy_role_arn = "arn:aws:iam::303701992430:role/sock-shop-github-actions-deploy"
+```
 
-`admin_cidrs` must be a JSON array. It keeps trusted workstation addresses in
-the EKS public endpoint allowlist. The workflow discovers its own ephemeral
-runner IP and adds it only for that run. Update the default value when your
-public IP changes; never use `0.0.0.0/0`.
-
-The apply path performs the following sequence:
-
-1. assumes the AWS role with a short-lived GitHub OIDC token;
-2. initializes the S3 backend and creates a saved Terraform plan;
-3. applies that exact plan;
-4. waits for EKS nodes and platform controllers;
-5. upgrades or installs the Sock Shop Helm release with rollback on failure;
-6. checks Deployments, HPAs, PDBs, ALB assignment, HTTPS, alarms, and the
-   CloudWatch dashboard;
-7. publishes application and dashboard links in the workflow summary.
-
-The input file `infra/environments/dev/assessment.tfvars.json` is checked in
-because it contains only non-sensitive, reproducible assessment settings. The
-runner CIDR and deployment-role ARN are injected at runtime.
-
-If `sock-shop-dev` already exists and was created by a local AWS identity, add
-the deployment role's EKS access entry once from that same local identity
-before the first GitHub deployment. A new cluster created by the workflow does
-not need this migration. After applying the bootstrap stack, run:
+Use both locally by explicitly passing the canonical file; Terraform loads the
+local overrides automatically:
 
 ```powershell
 terraform -chdir="infra/environments/dev" plan `
-  -var-file="terraform.tfvars" `
-  -target='aws_eks_access_entry.github_actions["github_actions"]' `
-  -target='aws_eks_access_policy_association.github_actions_cluster_admin["github_actions"]' `
-  -out="github-actions-access.tfplan"
-terraform -chdir="infra/environments/dev" apply "github-actions-access.tfplan"
+  -var-file="assessment.tfvars.json" `
+  -out="dev.tfplan"
 ```
 
-The local ignored `terraform.tfvars` should retain
-`github_actions_deploy_role_arn` so later local plans do not remove the access
-entry. Targeting is limited to this one-time migration; normal deployments use
-complete saved plans.
+The first infrastructure apply after adopting the canonical file may contain
+in-place tag updates from `Owner=replace-me` to `Owner=Obada`. That is a
+one-time normalization of existing resources, not application/HPA work.
+
+## Run the workflows
+
+For infrastructure changes:
+
+1. Run `Validate`.
+2. Run `Deploy infrastructure dev` with `operation=plan`.
+3. Review the Terraform summary and confirm no unexpected creates or destroys.
+4. Run it again with `operation=apply`.
+
+For application changes such as images, replicas, HPA limits, PDBs, or topology
+spreading:
+
+1. Run `Validate`.
+2. Run `Deploy application dev`.
+3. Confirm the Helm test, Kubernetes rollout, ALB hostname, and HTTPS check.
+
+An HPA-only change does not and should not appear in a Terraform plan.
 
 ## Local destroy remains explicit
 
-Uninstall the application first so the AWS Load Balancer Controller can remove
-the ALB, then destroy the Terraform environment:
+Uninstall the independent application first so the AWS Load Balancer Controller
+can remove its ALB and related AWS resources. Then destroy the environment:
 
 ```powershell
 aws eks update-kubeconfig --region eu-west-1 --name sock-shop-dev
@@ -118,10 +109,10 @@ terraform -chdir="infra/environments/dev" init `
   -backend-config="backend.hcl"
 terraform -chdir="infra/environments/dev" plan `
   -destroy `
-  -var-file="terraform.tfvars" `
+  -var-file="assessment.tfvars.json" `
   -out="destroy-environment.tfplan"
 terraform -chdir="infra/environments/dev" apply "destroy-environment.tfplan"
 ```
 
-Keep the bootstrap stack until every environment using the state bucket and
+Keep the bootstrap stack until every environment using its state bucket and
 GitHub role has been removed.

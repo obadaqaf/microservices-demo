@@ -1,0 +1,164 @@
+name: Deploy application dev
+
+on:
+  workflow_dispatch:
+    inputs:
+      admin_cidrs:
+        description: JSON list of persistent trusted CIDRs for local EKS access
+        required: true
+        default: '["46.185.161.162/32"]'
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: sock-shop-dev-deployment
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-west-1
+  AWS_DEPLOY_ROLE_ARN: arn:aws:iam::303701992430:role/sock-shop-github-actions-deploy
+  EKS_CLUSTER_NAME: sock-shop-dev
+  APPLICATION_DOMAIN: socks.obadaqaf.com
+
+jobs:
+  helm:
+    name: Deploy Sock Shop with Helm
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: dev
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up Helm
+        uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+        with:
+          version: v4.1.4
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@776406bce94f63e41d621b960d78ee25c8b76ede # v4
+        with:
+          version: v1.36.1
+
+      - name: Configure AWS credentials with GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6.2.3
+        with:
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-app-${{ github.run_id }}
+
+      - name: Confirm AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Temporarily allow the runner to reach EKS
+        env:
+          ADMIN_CIDRS: ${{ inputs.admin_cidrs }}
+        run: |
+          set -euo pipefail
+
+          if ! jq -e 'type == "array" and length > 0 and all(.[]; type == "string") and index("0.0.0.0/0") == null' \
+            <<< "${ADMIN_CIDRS}" >/dev/null; then
+            echo "admin_cidrs must be a non-empty JSON array of CIDRs and cannot contain 0.0.0.0/0." >&2
+            exit 1
+          fi
+
+          aws eks wait cluster-active --name "${EKS_CLUSTER_NAME}" --region "${AWS_REGION}"
+          runner_ip="$(curl --fail --silent --show-error https://checkip.amazonaws.com | tr -d '[:space:]')"
+          trusted_cidrs="$(jq --compact-output --null-input \
+            --arg runner "${runner_ip}/32" \
+            --argjson admins "${ADMIN_CIDRS}" \
+            '$admins + [$runner] | unique')"
+          access_config="$(jq --compact-output --null-input \
+            --argjson cidrs "${trusted_cidrs}" \
+            '{endpointPublicAccess: true, publicAccessCidrs: $cidrs}')"
+
+          echo "PERSISTENT_EKS_CIDRS=$(jq --compact-output <<< "${ADMIN_CIDRS}")" >> "${GITHUB_ENV}"
+          echo "TEMPORARY_EKS_ACCESS_OPENED=true" >> "${GITHUB_ENV}"
+          aws eks update-cluster-config \
+            --name "${EKS_CLUSTER_NAME}" \
+            --region "${AWS_REGION}" \
+            --resources-vpc-config "${access_config}" >/dev/null
+          aws eks wait cluster-active --name "${EKS_CLUSTER_NAME}" --region "${AWS_REGION}"
+          echo "Temporary runner address: ${runner_ip}/32"
+
+      - name: Configure and verify cluster access
+        run: |
+          set -euo pipefail
+
+          aws eks update-kubeconfig \
+            --region "${AWS_REGION}" \
+            --name "${EKS_CLUSTER_NAME}"
+
+          if [[ "$(kubectl auth can-i get secrets --namespace kube-system)" != "yes" ]]; then
+            echo "The GitHub deployment role cannot read Helm release secrets in kube-system." >&2
+            exit 1
+          fi
+
+          helm status aws-load-balancer-controller --namespace kube-system >/dev/null
+          helm status external-dns --namespace kube-system >/dev/null
+          helm status metrics-server --namespace kube-system >/dev/null
+          kubectl wait --for=condition=Ready nodes --all --timeout=15m
+
+      - name: Deploy Sock Shop with Helm
+        run: |
+          helm upgrade --install sock-shop deploy/kubernetes/helm-chart \
+            --namespace sock-shop \
+            --create-namespace \
+            --values deploy/kubernetes/helm-chart/values-aws.yaml \
+            --rollback-on-failure \
+            --wait \
+            --timeout 20m
+
+      - name: Verify application availability and scaling resources
+        run: |
+          kubectl get deployments,pods,hpa,pdb,ingress --namespace sock-shop
+          kubectl wait --for=condition=Available deployments --all \
+            --namespace sock-shop --timeout=15m
+          helm test sock-shop --namespace sock-shop --logs --timeout 5m
+
+          for attempt in {1..40}; do
+            alb_hostname="$(kubectl get ingress sock-shop-socks-ingress \
+              --namespace sock-shop \
+              --output jsonpath='{.status.loadBalancer.ingress[0].hostname}' 2>/dev/null || true)"
+            if [[ -n "${alb_hostname}" ]]; then
+              echo "ALB hostname: ${alb_hostname}"
+              break
+            fi
+            sleep 15
+          done
+          test -n "${alb_hostname:-}"
+
+          curl --fail --show-error --silent \
+            --retry 30 --retry-delay 10 --retry-all-errors \
+            --max-time 15 \
+            "https://${APPLICATION_DOMAIN}/" >/dev/null
+
+      - name: Publish application summary
+        run: |
+          {
+            echo '## Sock Shop dev application'
+            echo
+            echo "- Application: https://${APPLICATION_DOMAIN}"
+            echo '- Helm release: sock-shop (namespace sock-shop)'
+            echo "- Commit: ${GITHUB_SHA}"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Restore persistent EKS API CIDRs
+        if: always() && env.TEMPORARY_EKS_ACCESS_OPENED == 'true'
+        run: |
+          set -euo pipefail
+
+          aws eks wait cluster-active --name "${EKS_CLUSTER_NAME}" --region "${AWS_REGION}"
+          access_config="$(jq --compact-output --null-input \
+            --argjson cidrs "${PERSISTENT_EKS_CIDRS}" \
+            '{endpointPublicAccess: true, publicAccessCidrs: $cidrs}')"
+          aws eks update-cluster-config \
+            --name "${EKS_CLUSTER_NAME}" \
+            --region "${AWS_REGION}" \
+            --resources-vpc-config "${access_config}" >/dev/null
+          aws eks wait cluster-active --name "${EKS_CLUSTER_NAME}" --region "${AWS_REGION}"
+          echo "Restored persistent EKS endpoint CIDRs: ${PERSISTENT_EKS_CIDRS}"
