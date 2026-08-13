@@ -1,19 +1,27 @@
 # EKS platform services
 
-The platform layer installs AWS Load Balancer Controller, ExternalDNS, and
-Metrics Server as separate Helm releases in `kube-system`. Terraform owns the
-releases and the AWS controllers' Pod Identity IAM roles and associations. The
-independently deployed application chart owns the ALB Ingress and HPAs.
+The platform layer installs AWS Load Balancer Controller, ExternalDNS, Metrics
+Server, and Cluster Autoscaler as separate Helm releases in `kube-system`.
+Terraform owns the releases and their Pod Identity IAM roles and associations.
+The independently deployed application chart owns the ALB Ingress and HPAs.
+
+The AWS application values annotate the demo database and RabbitMQ pods as
+unsafe for voluntary autoscaler eviction. This reduces accidental data loss
+from scale-down because those components still use ephemeral storage; it is not
+a substitute for StatefulSets, persistent volumes, backups, or managed data
+services in production.
 
 Pinned versions:
 
 - AWS Load Balancer Controller chart `3.5.0` / app `v3.5.0`
 - ExternalDNS chart `1.21.1` / app `0.21.0`
 - Metrics Server chart `3.13.1` / app `0.8.1`
+- Cluster Autoscaler chart `9.59.0`; the image tag is derived from the actual EKS
+  Kubernetes minor version because cross-minor versions are unsupported
 
 ## Install or upgrade the platform
 
-Terraform installs or upgrades all three platform releases as part of the normal
+Terraform installs or upgrades all four platform releases as part of the normal
 environment apply:
 
 ```powershell
@@ -45,7 +53,9 @@ ExternalDNS creates `socks.obadaqaf.com` as an alias to the ALB.
 ```powershell
 kubectl get deployment -n kube-system aws-load-balancer-controller external-dns
 kubectl get deployment -n kube-system metrics-server
+kubectl get deployment -n kube-system cluster-autoscaler
 kubectl top nodes
+kubectl logs -n kube-system deployment/cluster-autoscaler --tail=100
 kubectl get ingress -n sock-shop
 kubectl describe ingress -n sock-shop sock-shop-socks-ingress
 Resolve-DnsName socks.obadaqaf.com

@@ -77,6 +77,15 @@ resource "aws_eks_pod_identity_association" "external_dns" {
   depends_on = [aws_eks_addon.pod_identity_agent]
 }
 
+resource "aws_eks_pod_identity_association" "cluster_autoscaler" {
+  cluster_name    = aws_eks_cluster.this.name
+  namespace       = "kube-system"
+  service_account = "cluster-autoscaler"
+  role_arn        = var.cluster_autoscaler_role_arn
+
+  depends_on = [aws_eks_addon.pod_identity_agent]
+}
+
 resource "aws_eks_node_group" "this" {
   cluster_name    = aws_eks_cluster.this.name
   node_group_name = "${var.name}-system"
@@ -108,6 +117,30 @@ resource "aws_eks_node_group" "this" {
     aws_eks_addon.pod_identity_agent,
     aws_eks_addon.vpc_cni
   ]
+}
+
+# EKS managed node-group tags are not guaranteed to be propagated to its
+# underlying Auto Scaling group. Cluster Autoscaler discovers and is allowed to
+# mutate only ASGs carrying both of these cluster-scoped tags.
+resource "aws_autoscaling_group_tag" "cluster_autoscaler" {
+  for_each = {
+    enabled = {
+      key   = "k8s.io/cluster-autoscaler/enabled"
+      value = "true"
+    }
+    cluster = {
+      key   = "k8s.io/cluster-autoscaler/${var.name}"
+      value = "owned"
+    }
+  }
+
+  autoscaling_group_name = aws_eks_node_group.this.resources[0].autoscaling_groups[0].name
+
+  tag {
+    key                 = each.value.key
+    value               = each.value.value
+    propagate_at_launch = false
+  }
 }
 
 resource "aws_eks_addon" "core" {

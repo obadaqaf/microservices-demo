@@ -1,11 +1,21 @@
 # Assessment documentation
 
-This directory contains the evidence and narrative delivered with the Avertra
-DevOps assessment.
+This directory contains the narrative, deployment evidence, and presentation
+delivered with the Avertra DevOps assessment.
 
-- architecture.md records architecture decisions and rationale.
-- requirements-matrix.md traces requirements to implementation.
-- trade-offs.md records explicit demo versus production decisions.
+- [Architecture decisions](architecture.md) records the implemented design and
+  rationale.
+- [Requirements traceability](requirements-matrix.md) maps each requested
+  capability to its honest implementation status.
+- [Trade-offs and production recommendations](trade-offs.md) distinguishes the
+  cost-conscious assessment design from a production target.
+- [Project recap](project-recap.md) records the starting point, repository
+  evolution, milestones, implementation journey, challenges, and lessons.
+- [Evidence catalogue](evidence/README.md) maps the captured screenshots to the
+  requirements they demonstrate.
+- [Sock-Shop-AWS-EKS-Assessment.pptx](Sock-Shop-AWS-EKS-Assessment.pptx) is the
+  editable eight-slide interview deck with presenter notes and deployed-system
+  evidence.
 
-Deployment instructions and presentation materials are added after the
-infrastructure and deployment paths are executable.
+Operational instructions are maintained in the repository's
+[deployment runbook](../.github/DEPLOYMENT.md).

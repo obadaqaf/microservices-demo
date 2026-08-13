@@ -28,6 +28,11 @@ output "cluster_name" {
   value       = module.eks.cluster_name
 }
 
+output "cluster_version" {
+  description = "Kubernetes minor version running on EKS."
+  value       = module.eks.cluster_version
+}
+
 output "cluster_endpoint" {
   description = "Kubernetes API endpoint."
   value       = module.eks.cluster_endpoint

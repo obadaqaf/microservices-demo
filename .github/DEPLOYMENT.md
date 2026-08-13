@@ -6,7 +6,8 @@ The repository has three separate workflows:
   Kubernetes schemas, configuration security, and workflow syntax. It receives
   no AWS credentials.
 - `Deploy infrastructure dev` plans or applies the Terraform-owned AWS and EKS
-  platform resources. It never deploys the Sock Shop application release.
+  platform resources, including Cluster Autoscaler. It never deploys the Sock
+  Shop application release.
 - `Deploy application dev` upgrades the independently managed `sock-shop` Helm
   release. It never runs Terraform.
 
@@ -85,6 +86,23 @@ For infrastructure changes:
 3. Review the Terraform summary and confirm no unexpected creates or destroys.
 4. Run it again with `operation=apply`.
 
+After an infrastructure apply, the workflow verifies that Cluster Autoscaler
+is rolled out. You can also inspect it manually:
+
+```powershell
+kubectl get deployment -n kube-system cluster-autoscaler
+kubectl logs -n kube-system deployment/cluster-autoscaler --tail=100
+aws eks describe-nodegroup --region eu-west-1 --cluster-name sock-shop-dev `
+  --nodegroup-name sock-shop-dev-system `
+  --query "nodegroup.scalingConfig"
+```
+
+The managed node group starts at three nodes and can move only within the
+Terraform-owned two-to-four-node boundary. HPA creates or removes application
+pods; Cluster Autoscaler changes nodes only when pods are unschedulable or a
+node remains unnecessary. Therefore an HPA event does not guarantee a node
+scale-up if its new pods still fit on existing capacity.
+
 For application changes such as images, replicas, HPA limits, PDBs, or topology
 spreading:
 
@@ -115,4 +133,6 @@ terraform -chdir="infra/environments/dev" apply "destroy-environment.tfplan"
 ```
 
 Keep the bootstrap stack until every environment using its state bucket and
-GitHub role has been removed.
+GitHub role has been removed. Cluster Autoscaler, its Pod Identity association,
+IAM role, policy, and ASG discovery tags are part of the environment state and
+are removed by the environment destroy.

@@ -14,6 +14,10 @@ spec:
     metadata:
       labels:
         name: catalogue-db
+{{- if .Values.clusterAutoscaler.protectStatefulWorkloads }}
+      annotations:
+        cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+{{- end }}
     spec:
       containers:
       - name: catalogue-db
@@ -28,4 +32,3 @@ spec:
           containerPort: 3306
         resources:
 {{ toYaml .Values.cataloguedb.resources | indent 10 }}
-

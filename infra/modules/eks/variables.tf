@@ -45,6 +45,11 @@ variable "external_dns_role_arn" {
   type        = string
 }
 
+variable "cluster_autoscaler_role_arn" {
+  description = "IAM role ARN used by Cluster Autoscaler through EKS Pod Identity."
+  type        = string
+}
+
 variable "private_subnet_ids" {
   description = "Private subnet IDs used by EKS and its managed nodes."
   type        = list(string)

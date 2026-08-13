@@ -68,6 +68,15 @@ jobs:
             --namespace sock-shop \
             --values deploy/kubernetes/helm-chart/values-aws.yaml \
             > "${RUNNER_TEMP}/sock-shop-aws.yaml"
+          helm template cluster-autoscaler cluster-autoscaler \
+            --repo https://kubernetes.github.io/autoscaler \
+            --version 9.59.0 \
+            --namespace kube-system \
+            --values deploy/kubernetes/platform/cluster-autoscaler-values.yaml \
+            --set autoDiscovery.clusterName=sock-shop-dev \
+            --set awsRegion=eu-west-1 \
+            --set image.tag=v1.35.0 \
+            > "${RUNNER_TEMP}/cluster-autoscaler.yaml"
 
       - name: Validate rendered Kubernetes resources
         run: |
@@ -79,7 +88,8 @@ jobs:
             -ignore-missing-schemas \
             -kubernetes-version 1.32.0 \
             /work/sock-shop-default.yaml \
-            /work/sock-shop-aws.yaml
+            /work/sock-shop-aws.yaml \
+            /work/cluster-autoscaler.yaml
 
       - name: Check complete-demo manifest synchronization
         run: make --directory deploy/kubernetes check-complete-demo

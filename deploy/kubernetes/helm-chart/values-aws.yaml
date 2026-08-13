@@ -4,6 +4,11 @@ frontend:
     port: 80
     nodePort: null
 
+clusterAutoscaler:
+  # The assessment databases use ephemeral in-container storage. Keep the
+  # autoscaler from voluntarily evicting them during node consolidation.
+  protectStatefulWorkloads: true
+
 highAvailability:
   enabled: true
 

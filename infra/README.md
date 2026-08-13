@@ -23,8 +23,8 @@ configuration under deploy/kubernetes/terraform.
    Copy terraform.tfvars.example to terraform.tfvars and set only the local
    trusted EKS endpoint CIDR and GitHub deployment-role ARN.
 4. Initialize, plan, review, and apply environments/dev. Terraform also installs
-   the AWS Load Balancer Controller, ExternalDNS, Metrics Server, and CloudWatch
-   Observability platform components.
+   the AWS Load Balancer Controller, ExternalDNS, Metrics Server, Cluster
+   Autoscaler, and CloudWatch Observability platform components.
 5. Separately deploy the application Helm chart with values-aws.yaml to create
    the HTTPS ALB Ingress.
 

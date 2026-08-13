@@ -40,6 +40,13 @@ output "external_dns_role_arn" {
   depends_on = [aws_iam_role_policy_attachment.external_dns]
 }
 
+output "cluster_autoscaler_role_arn" {
+  description = "Pod Identity role ARN for Kubernetes Cluster Autoscaler."
+  value       = aws_iam_role.cluster_autoscaler.arn
+
+  depends_on = [aws_iam_role_policy_attachment.cluster_autoscaler]
+}
+
 output "cloudwatch_observability_role_arn" {
   description = "Pod Identity role ARN for the CloudWatch Observability EKS add-on."
   value       = aws_iam_role.cloudwatch_observability.arn

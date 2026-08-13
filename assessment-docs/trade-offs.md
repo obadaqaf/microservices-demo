@@ -23,10 +23,10 @@ Helm release so application upgrades do not modify infrastructure state.
 
 ## NAT gateway availability and cost
 
-The assessment environment uses two availability zones and creates one NAT
-gateway per zone so private-node egress does not depend on another zone. For an
-ad hoc test, `enable_nat_gateway_per_az = false` uses one shared NAT gateway and
-lowers cost, at the expense of cross-zone dependency and reduced resilience.
+The assessment environment uses two availability zones and one shared NAT
+gateway because `enable_nat_gateway_per_az = false`. This lowers demo cost at
+the expense of a cross-zone dependency and reduced egress resilience. Production
+can set the option to `true` to create one NAT gateway per zone.
 
 ## Worker sizing
 
@@ -35,7 +35,7 @@ equivalent-capacity fallback. Two workers provide only 34 pod slots, while the
 HA application and platform controllers require 39 at steady state. Three
 medium workers are less expensive than two large workers, retain multi-AZ
 redundancy, and leave rollout headroom. The node group minimum remains two and
-its maximum remains four for the later node-autoscaling task.
+its maximum remains four as hard boundaries for Cluster Autoscaler.
 
 ## Stateful demo components
 
@@ -53,11 +53,20 @@ zone and node diversity without making recovery impossible when the small demo
 cluster has constrained capacity. PDBs protect voluntary disruptions but do not
 guarantee availability during involuntary node or zone failures.
 
-HPA scales from two to four replicas using CPU data from Metrics Server. Memory
+HPA scales from two to three replicas using CPU data from Metrics Server. Memory
 scaling remains opt-in because several legacy services exceed an 80% memory
-utilization target while idle and would scale unnecessarily. HPA does not add
-EC2 capacity; pods can remain Pending if the worker nodes are full until the
-separate node-autoscaling task is implemented.
+utilization target while idle and would scale unnecessarily. Cluster Autoscaler
+watches pods that cannot be scheduled and adjusts only the managed node group's
+desired size between Terraform's minimum two and maximum four nodes. A dedicated
+Pod Identity role restricts scale actions to Auto Scaling groups tagged as owned
+by this cluster. The assessment uses five-minute scale-down timings for a
+rehearsable demo; production timing should be tuned from workload behavior.
+
+The legacy databases and RabbitMQ still use ephemeral storage. Their AWS pod
+templates are marked unsafe for voluntary Cluster Autoscaler eviction, which is
+a useful demo safeguard but can reduce scale-down opportunities and is not a
+durability mechanism. Production should use persistent or managed data services
+and disruption-aware StatefulSets instead of depending on this annotation.
 
 ## CloudWatch observability scope and cost
 

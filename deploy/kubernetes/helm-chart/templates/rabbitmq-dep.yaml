@@ -16,6 +16,9 @@ spec:
         name: rabbitmq
       annotations:
         prometheus.io/scrape: "false"
+{{- if .Values.clusterAutoscaler.protectStatefulWorkloads }}
+        cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+{{- end }}
     spec:
       containers:
       - name: rabbitmq

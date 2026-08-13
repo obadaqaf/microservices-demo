@@ -66,3 +66,35 @@ resource "helm_release" "metrics_server" {
     aws_eks_access_policy_association.github_actions_cluster_admin
   ]
 }
+
+resource "helm_release" "cluster_autoscaler" {
+  name       = "cluster-autoscaler"
+  namespace  = "kube-system"
+  repository = "https://kubernetes.github.io/autoscaler"
+  chart      = "cluster-autoscaler"
+  version    = "9.59.0"
+
+  values = [
+    file("${path.root}/../../../deploy/kubernetes/platform/cluster-autoscaler-values.yaml"),
+    yamlencode({
+      autoDiscovery = {
+        clusterName = module.eks.cluster_name
+      }
+      awsRegion = var.aws_region
+      image = {
+        # Cluster Autoscaler supports the same Kubernetes minor as the cluster.
+        tag = "v${module.eks.cluster_version}.0"
+      }
+    })
+  ]
+
+  atomic          = true
+  cleanup_on_fail = true
+  wait            = true
+  timeout         = 600
+
+  depends_on = [
+    module.eks,
+    aws_eks_access_policy_association.github_actions_cluster_admin
+  ]
+}

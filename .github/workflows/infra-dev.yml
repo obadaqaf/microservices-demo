@@ -144,6 +144,7 @@ jobs:
 
           declare -A platform_releases=(
             [helm_release.aws_load_balancer_controller]=aws-load-balancer-controller
+            [helm_release.cluster_autoscaler]=cluster-autoscaler
             [helm_release.external_dns]=external-dns
             [helm_release.metrics_server]=metrics-server
           )
@@ -208,6 +209,10 @@ jobs:
             --namespace kube-system --timeout=10m
           kubectl rollout status deployment/metrics-server \
             --namespace kube-system --timeout=10m
+          kubectl rollout status deployment/cluster-autoscaler \
+            --namespace kube-system --timeout=10m
+          kubectl logs deployment/cluster-autoscaler \
+            --namespace kube-system --tail=50
           aws eks describe-addon \
             --cluster-name "${EKS_CLUSTER_NAME}" \
             --addon-name amazon-cloudwatch-observability \

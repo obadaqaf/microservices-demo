@@ -199,12 +199,25 @@ resource "aws_cloudwatch_dashboard" "this" {
       {
         type   = "alarm"
         x      = 0
-        y      = 16
+        y      = 22
         width  = 24
         height = 6
         properties = {
           title  = "EKS alarm status"
           alarms = sort([for alarm in aws_cloudwatch_metric_alarm.this : alarm.arn])
+        }
+      },
+      {
+        type   = "log"
+        x      = 0
+        y      = 16
+        width  = 24
+        height = 6
+        properties = {
+          title  = "Recent Cluster Autoscaler decisions"
+          region = var.aws_region
+          view   = "table"
+          query  = "SOURCE '${aws_cloudwatch_log_group.container_insights["application"].name}' | fields @timestamp, log | filter kubernetes.namespace_name = 'kube-system' and kubernetes.pod_name like /cluster-autoscaler/ and log like /scale.up|scale.down|ScaleUp|ScaleDown|unschedulable|unneeded/ | sort @timestamp desc | limit 50"
         }
       }
     ]

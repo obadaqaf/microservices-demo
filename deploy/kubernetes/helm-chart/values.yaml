@@ -18,6 +18,9 @@ ingress:
     host: ''
     tlsSecretName: ''
 
+clusterAutoscaler:
+    protectStatefulWorkloads: false
+
 highAvailability:
     enabled: false
     replicas: 2

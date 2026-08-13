@@ -99,6 +99,7 @@ jobs:
           fi
 
           helm status aws-load-balancer-controller --namespace kube-system >/dev/null
+          helm status cluster-autoscaler --namespace kube-system >/dev/null
           helm status external-dns --namespace kube-system >/dev/null
           helm status metrics-server --namespace kube-system >/dev/null
           kubectl wait --for=condition=Ready nodes --all --timeout=15m

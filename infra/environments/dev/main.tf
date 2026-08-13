@@ -51,6 +51,7 @@ module "eks" {
   ebs_csi_role_arn                      = module.iam.ebs_csi_role_arn
   aws_load_balancer_controller_role_arn = module.iam.aws_load_balancer_controller_role_arn
   external_dns_role_arn                 = module.iam.external_dns_role_arn
+  cluster_autoscaler_role_arn           = module.iam.cluster_autoscaler_role_arn
   node_instance_types                   = var.node_instance_types
   node_capacity_type                    = var.node_capacity_type
   node_disk_size_gib                    = var.node_disk_size_gib

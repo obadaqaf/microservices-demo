@@ -3,6 +3,11 @@ output "cluster_name" {
   value       = aws_eks_cluster.this.name
 }
 
+output "cluster_version" {
+  description = "Kubernetes minor version running on the EKS control plane."
+  value       = aws_eks_cluster.this.version
+}
+
 output "cluster_arn" {
   description = "ARN of the EKS cluster."
   value       = aws_eks_cluster.this.arn
