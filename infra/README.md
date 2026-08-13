@@ -1,6 +1,6 @@
 # AWS infrastructure
 
-This directory contains the new Terraform implementation for the Sock Shop
+This directory contains the Terraform implementation for the Sock Shop
 assessment. It intentionally does not reuse the legacy EC2 and kubeadm
 configuration under deploy/kubernetes/terraform.
 
@@ -37,11 +37,16 @@ in deploy/kubernetes/platform/README.md. This lets the Terraform-managed
 controllers delete its ALB, target groups, security groups, and DNS aliases
 before EKS is removed.
 
-With those Kubernetes-managed AWS resources gone, the Terraform environment is
-removed in dependency order with one command:
+With those Kubernetes-managed AWS resources gone, create and review a saved
+destroy plan, then apply that exact plan:
 
 ```powershell
-terraform -chdir=infra/environments/dev destroy -var-file=assessment.tfvars.json
+terraform -chdir=infra/environments/dev plan `
+  -destroy `
+  -var-file=assessment.tfvars.json `
+  -out=destroy-environment.tfplan
+
+terraform -chdir=infra/environments/dev apply destroy-environment.tfplan
 ```
 
 Terraform deletes the platform Helm releases, workload add-ons, managed node

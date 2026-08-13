@@ -26,7 +26,7 @@ environment apply:
 
 ```powershell
 terraform -chdir=infra/environments/dev plan `
-  -var-file=terraform.tfvars `
+  -var-file=assessment.tfvars.json `
   -out=environment.tfplan
 
 terraform -chdir=infra/environments/dev apply environment.tfplan

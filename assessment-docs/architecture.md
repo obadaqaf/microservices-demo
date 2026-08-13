@@ -1,18 +1,18 @@
 # Architecture decisions
 
-## Current baseline
+## Application baseline
 
 The locally tested deploy/kubernetes/complete-demo.yaml remains the application
 baseline. It has been packaged without changing its core workloads as a Helm
 chart, with AWS-specific behavior supplied through a separate values overlay.
 
-## Target platform
+## Implemented platform
 
 Amazon EKS was selected because Sock Shop already ships as Kubernetes resources.
 The target uses a multi-AZ VPC, private managed worker nodes, an internet-facing
 Application Load Balancer, EBS CSI capability, and CloudWatch observability.
 
-The current Terraform implementation creates public and private subnets across
+The Terraform implementation creates public and private subnets across
 two availability zones by default. EKS control-plane access is private plus a
 public endpoint restricted to trusted CIDRs. Managed worker nodes run only in
 private subnets. Core EKS add-ons and the EBS CSI driver use dedicated IAM roles
@@ -66,7 +66,8 @@ Terraform owns the ACM certificate and DNS validation record, so certificate
 renewal is independent of the application release. The application hostname is
 `socks.obadaqaf.com`.
 
-Production-grade application persistence remains a later recommendation.
+Production-grade application persistence is not included in the assessment
+baseline and remains a production recommendation.
 
 The editable presentation contains the final architecture diagram, and the
 evidence catalogue links the deployed-system screenshots used to validate the

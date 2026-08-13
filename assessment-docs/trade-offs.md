@@ -2,10 +2,11 @@
 
 ## Preserve the tested application baseline
 
-The first AWS deployment uses the locally tested complete manifest. This reduces
-simultaneous variables while the infrastructure is established. AWS-specific
-Ingress, persistence, availability, and autoscaling changes will follow as
-separate, reviewable commits.
+The implementation began with the locally tested complete manifest. This
+reduced simultaneous variables while the infrastructure was established.
+AWS-specific Ingress, availability, and autoscaling behavior was then added in
+separate, reviewable changes. Production persistence remains deliberately out
+of scope for the legacy data tier.
 
 ## ALB Ingress instead of a LoadBalancer Service
 
@@ -39,11 +40,12 @@ its maximum remains four as hard boundaries for Cluster Autoscaler.
 
 ## Stateful demo components
 
-The assessment initially keeps the database and messaging containers in EKS for
+The assessment keeps the database and messaging containers in EKS for
 application compatibility. This demonstrates repeatable deployment, but the
-original single-replica data services are not production-grade high availability.
-The final documentation will recommend managed AWS data services after
-compatibility and migration testing.
+original single-replica data services are not production-grade high
+availability. Production should use validated managed AWS data services or
+properly replicated, persistent Kubernetes workloads after compatibility and
+migration testing.
 
 ## Pod availability and scaling
 
@@ -60,7 +62,8 @@ watches pods that cannot be scheduled and adjusts only the managed node group's
 desired size between Terraform's minimum two and maximum four nodes. A dedicated
 Pod Identity role restricts scale actions to Auto Scaling groups tagged as owned
 by this cluster. The assessment uses five-minute scale-down timings for a
-rehearsable demo; production timing should be tuned from workload behavior.
+controlled demonstration; production timing should be tuned from workload
+behavior.
 
 The legacy databases and RabbitMQ still use ephemeral storage. Their AWS pod
 templates are marked unsafe for voluntary Cluster Autoscaler eviction, which is

@@ -40,7 +40,7 @@ node scale-out demonstration.
 | --- | --- |
 | [CW_dashboard.png](CW_dashboard.png) | The Terraform-created operations dashboard with EKS metrics, pod health, logs, and Cluster Autoscaler decisions. |
 | [CW_logs.png](CW_logs.png) | Container Insights and EKS log groups/streams receiving data. |
-| [CW_insughts.png](CW_insughts.png) | A CloudWatch Logs Insights query over collected workload/platform logs. The filename retains the original capture name. |
+| [CW_insights.png](CW_insights.png) | A CloudWatch Logs Insights query over collected workload and platform logs. |
 | [CW_alarms.png](CW_alarms.png) | Terraform-created node health, CPU, and memory alarms. |
 
 ## CI/CD and security automation

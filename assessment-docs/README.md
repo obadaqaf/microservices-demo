@@ -9,8 +9,9 @@ delivered with the Avertra DevOps assessment.
   capability to its honest implementation status.
 - [Trade-offs and production recommendations](trade-offs.md) distinguishes the
   cost-conscious assessment design from a production target.
-- [Project recap](project-recap.md) records the starting point, repository
-  evolution, milestones, implementation journey, challenges, and lessons.
+- [Engineering case study](project-recap.md) records the starting point,
+  implemented architecture, repository evolution, challenges, validation, and
+  lessons learned.
 - [Evidence catalogue](evidence/README.md) maps the captured screenshots to the
   requirements they demonstrate.
 - [Sock-Shop-AWS-EKS-Assessment.pptx](Sock-Shop-AWS-EKS-Assessment.pptx) is the
