@@ -337,7 +337,7 @@ Eight stateless services receive the HA profile:
 
 For each service, the AWS profile enables:
 
-- HPA from 2 to 3 replicas;
+- HPA from 2 to 4 replicas;
 - CPU target of 70%;
 - a 300-second scale-down stabilization window;
 - PDB with `minAvailable: 1`; and
@@ -367,10 +367,12 @@ Memory-based scaling remains optional. Several legacy services use a high share
 of their requested memory while idle; enabling an 80% memory target would cause
 unhelpful permanent scale-out.
 
-HPA maximum replicas was changed from 4 to 3 after reviewing the small-cluster
-capacity and demonstration goal. This limits burst cost and pod pressure, but it
-does not remove the need for three desired nodes at steady state because system
-and platform pods consume additional pod slots.
+HPA maximum replicas was temporarily reduced from 4 to 3 while reviewing the
+small-cluster capacity and demonstration goal, then restored to 4 for the final
+submission so the HPA can demonstrate a wider application scale-out range.
+Cluster Autoscaler still bounds worker capacity at four nodes, and three desired
+nodes remain necessary at steady state because system and platform pods consume
+additional pod slots.
 
 ### 3.11 Cluster Autoscaler instead of Karpenter for the assessment
 
@@ -862,7 +864,7 @@ so they cannot modify the same environment simultaneously.
 | Load balancing/TLS/DNS | ALB Ingress, ClusterIP front end, ACM, Route 53, ExternalDNS | Implemented and exercised |
 | Automated deployment | Separate Terraform infrastructure and Helm application GitHub Actions workflows | Implemented; manual dispatch by design |
 | High availability | Multi-AZ nodes, stateless replicas, PDBs, topology preferences | Implemented for stateless services; legacy data tier excluded |
-| Scalability | CPU HPA from 2 to 3 plus Cluster Autoscaler within 2-4 managed nodes | HPA validated; Cluster Autoscaler deployed and decision logs captured, but no node scale-out event is included in the final evidence |
+| Scalability | CPU HPA from 2 to 4 plus Cluster Autoscaler within 2-4 managed nodes | HPA validated; Cluster Autoscaler deployed and decision logs captured, but no node scale-out event is included in the final evidence |
 | Fault tolerance | Managed EKS, multi-AZ placement, PDBs, managed add-ons | Partial by design; single NAT and stateful services remain demo limitations |
 | Monitoring/logging | CloudWatch add-on, Container Insights, control-plane/application logs, dashboard, alarms | Implemented and UI-tested |
 | Storage | EBS CSI managed add-on and IAM | Driver implemented; application persistence/backups not completed |
@@ -1017,7 +1019,7 @@ sentence explaining which assessment requirement it proves.
 3. **Infrastructure lifecycle and security** - modules, S3 state, Pod Identity,
    GitHub OIDC, and ownership boundaries.
 4. **Application resilience and scaling** - Helm, stateless replicas, PDB,
-   topology spread, Metrics Server, HPA 2-3, and node scaling 3-4.
+   topology spread, Metrics Server, HPA 2-4, and node scaling 3-4.
 5. **Observability and delivery** - CloudWatch dashboard/logs/alarms plus the
    validation, infrastructure, and application workflows.
 6. **Challenges and fixes** - VPC CNI bootstrap, teardown dependencies, OIDC

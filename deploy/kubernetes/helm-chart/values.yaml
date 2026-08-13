@@ -37,7 +37,7 @@ highAvailability:
     autoscaling:
         enabled: true
         minReplicas: 2
-        maxReplicas: 3
+        maxReplicas: 4
         targetCPUUtilizationPercentage: 70
         memoryEnabled: false
         targetMemoryUtilizationPercentage: 80

@@ -57,7 +57,7 @@ destroy, the application must be uninstalled while the controllers are still
 available to clean up the ALB and application DNS aliases.
 
 The AWS application profile runs the eight stateless services with HPA minimum
-two and maximum three replicas. PDBs retain one available replica during
+two and maximum four replicas. PDBs retain one available replica during
 voluntary disruptions, while soft topology constraints prefer distribution
 across both availability zones and worker nodes. Stateful demo components stay
 single-replica until persistence and service-specific replication are added.

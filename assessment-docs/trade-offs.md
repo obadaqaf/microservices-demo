@@ -53,7 +53,7 @@ zone and node diversity without making recovery impossible when the small demo
 cluster has constrained capacity. PDBs protect voluntary disruptions but do not
 guarantee availability during involuntary node or zone failures.
 
-HPA scales from two to three replicas using CPU data from Metrics Server. Memory
+HPA scales from two to four replicas using CPU data from Metrics Server. Memory
 scaling remains opt-in because several legacy services exceed an 80% memory
 utilization target while idle and would scale unnecessarily. Cluster Autoscaler
 watches pods that cannot be scheduled and adjusts only the managed node group's

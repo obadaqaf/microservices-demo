@@ -22,7 +22,7 @@ this branch.
   front-end `ClusterIP` Service.
 - Independent Sock Shop Helm release with two stateless replicas, Pod
   Disruption Budgets, topology spreading, and CPU HPAs scaling from two to
-  three replicas.
+  four replicas.
 - EKS Pod Identity for the VPC CNI, EBS CSI, ALB controller, ExternalDNS,
   CloudWatch agent, and Cluster Autoscaler—no static AWS keys in GitHub.
 - CloudWatch Container Insights logs and metrics, an operations dashboard, and

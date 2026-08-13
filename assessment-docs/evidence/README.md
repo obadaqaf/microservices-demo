@@ -24,7 +24,7 @@ implementation.
 | --- | --- |
 | [deployments_1.png](deployments_1.png), [deployments_2.png](deployments_2.png), and [deployments_3.png](deployments_3.png) | Sock Shop Deployments and their expected replica state. |
 | [HPAs.png](HPAs.png) | Horizontal Pod Autoscalers exist for the stateless services. |
-| [HPA_ex.png](HPA_ex.png) | Detailed HPA configuration and current metrics for a representative workload. |
+| [HPA_ex.png](HPA_ex.png) | Detailed HPA configuration and metrics from the deployed validation run. It shows the earlier maximum of 3; the final reviewed Helm configuration raises the ceiling to 4. |
 | [PDBs.png](PDBs.png) | Pod Disruption Budgets exist across the replicated services. |
 | [PDB_ex.png](PDB_ex.png) | Detailed disruption protection for a representative workload. |
 
